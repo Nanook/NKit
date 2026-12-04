@@ -111,10 +111,10 @@ namespace Nanook.NKit
             {
                 string[] fn = this.AllParts(true).ToArray();
                 long[] sz = fn.Select(a => new FileInfo(a).Length).ToArray();
-                s = SourceStream.Open(i => File.OpenRead(fn[i]), sz, true);
+                s = SourceStream.Open(i => new FileStream(fn[i], FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan), sz, true);
             }
             else
-                s = File.OpenRead(this.PathFileName);
+                s = new FileStream(this.PathFileName, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
             return s;
         }
 

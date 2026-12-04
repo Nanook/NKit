@@ -365,7 +365,7 @@ namespace Nanook.NKit
                                                 new[] { part.Size }));
             }
             else
-                return new BufferStream(SourceStream.Open(i => File.OpenRead(Path.Combine(part.Path, part.FileName)),
+                return new BufferStream(SourceStream.Open(i => new FileStream(Path.Combine(part.Path, part.FileName), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan),
                                          new[] { part.Size }, true));
         }
 
@@ -378,7 +378,7 @@ namespace Nanook.NKit
                                                 this.ImageFiles.Select(a => a.Size).ToArray(), log), log);
             }
             else
-                return new BufferStream(SourceStream.Open(i => File.OpenRead(Path.Combine(this.ImageFiles[i].Path, this.ImageFiles[i].FileName)),
+                return new BufferStream(SourceStream.Open(i => new FileStream(Path.Combine(this.ImageFiles[i].Path, this.ImageFiles[i].FileName), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan),
                                          this.ImageFiles.Select(a => a.Size).ToArray(), true, log), log);
         }
 

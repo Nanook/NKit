@@ -570,7 +570,8 @@ namespace NKitDataStore
                 FileMode.OpenOrCreate,
                 FileAccess.Write,
                 FileShare.ReadWrite,
-                _writeBufferSize); // Allow reads while writing!
+                _writeBufferSize,
+                FileOptions.SequentialScan); // pure append — pages need not be retained after write
 
             _currentWriteStream.Seek(0, SeekOrigin.End);
             _currentShardSize = _currentWriteStream.Position;

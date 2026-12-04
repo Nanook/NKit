@@ -1352,7 +1352,7 @@ public sealed class NkdsOperations : INkdsOperations
                                 }
                                 else
                                 {
-                                    using FileStream stream = File.OpenRead(file.FullPath);
+                                    using FileStream stream = new FileStream(file.FullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
                                     using XxHashTeeStream teeStream = new XxHashTeeStream(stream, runningXxHasher);
                                     formatter.StoreFile(file.RelativePath, teeStream, fileSize);
                                     totalSize += fileSize;
