@@ -149,6 +149,7 @@ namespace Nanook.NKit.Steps.Shared
         public void FinalizeImage(long totalSize, uint crc, ulong xxHash) => _imageWriter?.FinalizeImage(totalSize, crc, xxHash);
 
         public bool AlreadyExists => _imageWriter?.AlreadyExists ?? false;
+        public void SetCancellationToken(System.Threading.CancellationToken cancellationToken) => _imageWriter?.SetCancellationToken(cancellationToken);
 
         public void Dispose()
         {

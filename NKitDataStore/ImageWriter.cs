@@ -2,6 +2,7 @@ using Nanook.GrindCore.XXHash;
 using NKitDataStore.Compression;
 using NKitDataStore.Interfaces;
 using System.Diagnostics;
+using System.Threading;
 
 namespace NKitDataStore
 {
@@ -23,6 +24,7 @@ namespace NKitDataStore
         public bool AlreadyExists { get; private set; }
 
         private int _compressionParallelism = 8; // default
+        private CancellationToken _cancellationToken = CancellationToken.None;
 
         /// <summary>
         /// Optional action invoked after Dispose completes (regardless of commit/rollback).
@@ -69,6 +71,18 @@ namespace NKitDataStore
         }
 
         /// <summary>
+        /// Sets the pipeline CancellationToken to pass through to block compression waits.
+        /// When the token is cancelled while all compression slots are occupied, the semaphore
+        /// wait in InsertBlockWithCompression unblocks immediately with OperationCanceledException
+        /// rather than blocking indefinitely (the pipeline hang at ~49% that occurs when the UI
+        /// cancels a running Add operation while blocks are being written).
+        /// </summary>
+        public void SetCancellationToken(CancellationToken cancellationToken)
+        {
+            _cancellationToken = cancellationToken;
+        }
+
+        /// <summary>
         /// Begins writing data to the image at the specified offset using a streaming approach.
         /// Returns a Stream that automatically handles block chunking and deduplication.
         /// When the stream is disposed, offset records are created automatically.
@@ -110,7 +124,8 @@ namespace NKitDataStore
                 offset,
                 length,
                 _compressor,
-                _compressionParallelism
+                _compressionParallelism,
+                _cancellationToken
             );
         }
 
@@ -466,10 +481,27 @@ namespace NKitDataStore
                 // as soon as the queue drains (or immediately if already idle).
                 try { _dataAccess.WaitForCompressionTasks(Image.SetName); } catch { }
 
-                // 2. Commit or rollback transaction based on finalization state
+                // 2. Commit or rollback transaction based on finalization state.
+                // The commit path flushes shard data and writes the atomic index headers -
+                // both are synchronous disk I/O that can block indefinitely on slow or
+                // unresponsive storage (network share, full disk, spinning HDD under pressure).
+                // A combined token (pipeline CT + 60 s watchdog) makes the commit interruptible:
+                //   - If the user cancels the operation, CT fires immediately and the commit
+                //     is aborted at the next await point (FlushAsync uses CancelIoEx on Windows).
+                //   - If storage hangs with no user action, the watchdog fires after 60 s
+                //     and converts an infinite freeze into a recoverable error.
+                // Crash recovery handles incomplete commits transparently on next set open.
                 if (_isFinalized)
                 {
-                    _transaction.Commit();
+                    const int commitTimeoutMs = 60_000;
+                    using (CancellationTokenSource watchdog = new CancellationTokenSource(commitTimeoutMs))
+                    using (CancellationTokenSource combined = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, watchdog.Token))
+                    {
+                        if (_transaction is Binary.BinaryTransaction bt)
+                            bt.CommitAsync(combined.Token).GetAwaiter().GetResult();
+                        else
+                            _transaction.Commit();
+                    }
                 }
                 else
                     _transaction.Rollback();

@@ -1,6 +1,8 @@
 using NKitDataStore.Binary.Serialization;
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace NKitDataStore.Binary
 {
@@ -879,6 +881,47 @@ namespace NKitDataStore.Binary
             _primaryHeader = _pendingHeader;
             _secondaryHeader = _pendingHeader;
 
+            if (_pendingDirectory != null)
+            {
+                _directory = _pendingDirectory;
+                _pendingDirectory = null;
+            }
+        }
+
+        /// <summary>
+        /// Async version of <see cref="AtomicCommit"/>. Uses <see cref="FileStream.FlushAsync"/>
+        /// which calls CancelIoEx on Windows and can be interrupted by the CancellationToken -
+        /// making the commit safe to time out when storage is unresponsive.
+        /// </summary>
+        public async Task AtomicCommitAsync(CancellationToken ct = default)
+        {
+            _pendingHeader.FileEndOffset = _stream.Length - _baseOffset;
+            if (_pendingDirectory != null)
+                _pendingHeader.ImageCount = _pendingDirectory.Count;
+
+            ct.ThrowIfCancellationRequested();
+
+            // Step 1: Flush all appended data to disk (interruptible)
+            await _stream.FlushAsync(ct).ConfigureAwait(false);
+
+            byte[] headerBuffer = new byte[FileHeader.HeaderSize];
+            FileHeaderSerializer.Write(headerBuffer, _pendingHeader);
+
+            // Step 2: Write SecondaryHeader at _baseOffset + 0x100 → flush
+            ct.ThrowIfCancellationRequested();
+            _stream.Position = _baseOffset + FileHeader.HeaderSize;
+            _stream.Write(headerBuffer, 0, FileHeader.HeaderSize);
+            await _stream.FlushAsync(ct).ConfigureAwait(false);
+
+            // Step 3: Write PrimaryHeader at _baseOffset + 0 → flush
+            ct.ThrowIfCancellationRequested();
+            _stream.Position = _baseOffset;
+            _stream.Write(headerBuffer, 0, FileHeader.HeaderSize);
+            await _stream.FlushAsync(ct).ConfigureAwait(false);
+
+            // Step 4: Update internal state
+            _primaryHeader = _pendingHeader;
+            _secondaryHeader = _pendingHeader;
             if (_pendingDirectory != null)
             {
                 _directory = _pendingDirectory;

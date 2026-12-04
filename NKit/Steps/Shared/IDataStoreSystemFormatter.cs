@@ -111,5 +111,13 @@ namespace Nanook.NKit.Steps.Shared
         /// </summary>
         /// <param name="scan">The completed scan for the current image.</param>
         void BuildFileSystemYaml(Scan scan);
+
+        /// <summary>
+        /// Sets the pipeline CancellationToken to pass through to block compression waits.
+        /// When the token is cancelled while all compression slots are occupied, the
+        /// semaphore wait unblocks immediately rather than blocking indefinitely.
+        /// Call this once after the formatter is created, before the first ProcessSection.
+        /// </summary>
+        void SetCancellationToken(System.Threading.CancellationToken cancellationToken);
     }
 }

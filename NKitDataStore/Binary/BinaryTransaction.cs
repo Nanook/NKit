@@ -1,6 +1,9 @@
 using NKitDataStore.Binary.Serialization;
 using NKitDataStore.Interfaces;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace NKitDataStore.Binary
 {
@@ -157,19 +160,26 @@ namespace NKitDataStore.Binary
         /// Commits all pending changes: serializes sections, appends to the binary index file,
         /// updates the directory, and performs an atomic commit.
         /// </summary>
-        /// <exception cref="InvalidOperationException">If the transaction has already been completed.</exception>
-        /// <exception cref="InvalidOperationException">If no pending image has been set.</exception>
-        public void Commit()
+        public void Commit() => CommitAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+        /// <summary>
+        /// Async version of <see cref="Commit"/>. The flush and atomic-commit steps use
+        /// async I/O so the CancellationToken can interrupt a stalled storage call rather
+        /// than blocking the caller indefinitely. Pass a combined pipeline+watchdog token
+        /// from <see cref="ImageWriter.Dispose"/> so both user-cancel and timeout unblock.
+        /// </summary>
+        public async Task CommitAsync(CancellationToken ct = default)
         {
             if (IsCompleted)
                 throw new InvalidOperationException("Transaction has already been completed.");
 
             if (_pendingImage == null)
             {
-                // No pending image - nothing to commit (e.g., UpdateImageName already committed directly)
                 IsCompleted = true;
                 return;
             }
+
+            ct.ThrowIfCancellationRequested();
 
             // Step 1: Serialize Image_Metadata_Section from pending areas + files
             (byte[]? metadataSection, int metadataUncompressedSize) = ImageMetadataSectionSerializer.Serialize(_pendingAreas, _pendingFiles);
@@ -215,19 +225,26 @@ namespace NKitDataStore.Binary
             // Step 6: Append the updated directory to the file
             _indexFile.UpdateDirectory(directory);
 
-            // Step 6.5: Flush shard write buffer so data is visible to readers before index commit
-            _shardFileManager?.FlushWrite();
+            ct.ThrowIfCancellationRequested();
 
-            // Step 7: Atomic commit - flush data, write secondary header, flush, write primary header, flush
-            _indexFile.AtomicCommit();
+            // Step 6.5: Flush shard write buffer — async so CT can interrupt a stalled flush
+            DebugStorageLatency.SimulateFlush();
+            DebugStorageLatency.SimulateFlushBlock(ct);
+            if (_shardFileManager != null)
+                await _shardFileManager.FlushWriteAsync(ct).ConfigureAwait(false);
+
+            ct.ThrowIfCancellationRequested();
+
+            // Step 7: Atomic commit — async so CT can interrupt stalled fsync calls
+            DebugStorageLatency.SimulateCommit();
+            DebugStorageLatency.SimulateFlushBlock(ct);
+            await _indexFile.AtomicCommitAsync(ct).ConfigureAwait(false);
 
             // Step 8: Update the in-memory block index with new blocks
             if (newBlocks != null)
             {
                 foreach (BlockIndexEntry entry in newBlocks)
-                {
                     _blockIndex.AddEntry(entry);
-                }
             }
 
             IsCompleted = true;

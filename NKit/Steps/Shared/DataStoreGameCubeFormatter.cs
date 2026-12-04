@@ -166,6 +166,7 @@ namespace Nanook.NKit.Steps.Shared
         }
 
         public bool AlreadyExists => _imageWriter?.AlreadyExists ?? false;
+        public void SetCancellationToken(System.Threading.CancellationToken cancellationToken) => _imageWriter?.SetCancellationToken(cancellationToken);
 
         public void BuildFileSystemYaml(Scan scan)
         {

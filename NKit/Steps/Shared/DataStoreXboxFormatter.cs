@@ -586,6 +586,7 @@ namespace Nanook.NKit.Steps.Shared
         }
 
         public bool AlreadyExists => _imageWriter?.AlreadyExists ?? false;
+        public void SetCancellationToken(System.Threading.CancellationToken cancellationToken) => _imageWriter?.SetCancellationToken(cancellationToken);
 
         /// <summary>
         /// Builds filesystem YAML from the XDvdFs file system tree and persists it to the data store.

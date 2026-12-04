@@ -3,6 +3,7 @@ using Nanook.NKit.Steps.Shared;
 using NKitDataStore;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -367,6 +368,13 @@ namespace Nanook.NKit
                 default:
                     throw new NotSupportedException($"No IDataStoreSystemFormatter available for system type '{_context.SystemType}'. Dedupe requires a formatter for this system.");
             }
+
+            // Thread the pipeline's CancellationToken down to ImageWriter so that
+            // _bufferSemaphore.Wait() in InsertBlockWithCompression is cancellable.
+            // Without this, cancelling the pipeline while compression slots are all
+            // occupied (peak write load, ~49% progress) blocks indefinitely.
+            CancellationToken stepCt = (this.Context as NKitStepContext)?.CancelToken ?? CancellationToken.None;
+            _dataStoreFormatter.SetCancellationToken(stepCt);
         }
 
         public override void Process(ISection section)
