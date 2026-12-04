@@ -6,6 +6,24 @@
              xmlns:vm="using:NkdsUi.ViewModels"
              xmlns:controls="using:NkdsUi.Views.Controls"
              RequestedThemeVariant="Dark">
+	<!-- System tray icon - visible while the app is running.
+         Single-click or "Show NKDS" restores a hidden/minimised window.
+         "Quit" exits the app cleanly regardless of window state.
+         Supported on Windows, macOS, and most Linux desktop environments. -->
+	<TrayIcon.Icons>
+		<TrayIcons>
+			<TrayIcon Icon="/Assets/NKDS.png" ToolTipText="NKDS" Clicked="TrayIcon_Clicked">
+				<TrayIcon.Menu>
+					<NativeMenu>
+						<NativeMenuItem Header="Show NKDS" Click="TrayMenuItem_ShowClicked"/>
+						<NativeMenuItemSeparator/>
+						<NativeMenuItem Header="Quit" Click="TrayMenuItem_QuitClicked"/>
+					</NativeMenu>
+				</TrayIcon.Menu>
+			</TrayIcon>
+		</TrayIcons>
+	</TrayIcon.Icons>
+
 	<Application.DataTemplates>
 		<DataTemplate DataType="vm:ImageListViewModel">
 			<controls:ImageListControl/>

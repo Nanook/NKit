@@ -20,6 +20,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     private DatVerificationWindow? _datVerificationWindow;
     private bool _isWindowReady;
     private bool _useNativeTitleBar;
+    private bool _explicitShutdown;
 
     /// <summary>
     /// Parameterless constructor required by Avalonia XAML loader / designer.
@@ -68,9 +69,11 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         }
         else
         {
-            // Windows / macOS: owner-drawn chrome, no OS title bar visible.
-            // Keep Title blank - the custom chrome is the visual identity.
-            Title = "";
+            // Windows / macOS: extended client area with owner-drawn SVG logo chrome.
+            // Set Title so the OS taskbar / Alt+Tab shows the app name. The drawn
+            // CSD title TextBlock is hidden via style (WindowDrawnDecorations) so it
+            // does not overlay the custom logo - this was not possible before Avalonia 12.2.
+            Title = $"NKDS v{Nanook.NKit.AppSettings.GetVersion()}";
         }
 
         // Obtain services from ServiceRegistry
@@ -102,6 +105,29 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         Opened += (_, _) => _isWindowReady = true;
         PositionChanged += (_, _) => saveWindowState();
         this.GetObservable(ClientSizeProperty).Subscribe(_ => saveWindowState());
+
+        // Minimize to tray: hide the window (and taskbar entry) when minimised.
+        // The tray icon (defined in App.axaml) lets the user restore it.
+        this.GetObservable(WindowStateProperty).Subscribe(state =>
+        {
+            if (state == WindowState.Minimized)
+            {
+                ShowInTaskbar = false;
+                this.Hide();
+            }
+        });
+
+        // With ShutdownMode=OnExplicitShutdown the window closing event no longer
+        // auto-exits - wire up the X button explicitly so it still closes the app.
+        // Guard against re-entry: TryShutdown closes all windows which fires Closing again.
+        Closing += (_, _) =>
+        {
+            if (_explicitShutdown) return;
+            _explicitShutdown = true;
+            if (Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.TryShutdown();
+        };
 
         // Wire up drag-and-drop handlers for the main window.
         // Dropping files opens the Add Images dialog pre-populated with the dropped files.
