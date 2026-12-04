@@ -1,4 +1,4 @@
-using NKitDataStore.Binary.Serialization;
+﻿using NKitDataStore.Binary.Serialization;
 using NKitDataStore.Interfaces;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -227,7 +227,7 @@ namespace NKitDataStore.Binary
 
             ct.ThrowIfCancellationRequested();
 
-            // Step 6.5: Flush shard write buffer — async so CT can interrupt a stalled flush
+            // Step 6.5: Flush shard write buffer - async so CT can interrupt a stalled flush
             DebugStorageLatency.SimulateFlush();
             DebugStorageLatency.SimulateFlushBlock(ct);
             if (_shardFileManager != null)
@@ -235,7 +235,7 @@ namespace NKitDataStore.Binary
 
             ct.ThrowIfCancellationRequested();
 
-            // Step 7: Atomic commit — async so CT can interrupt stalled fsync calls
+            // Step 7: Atomic commit - async so CT can interrupt stalled fsync calls
             DebugStorageLatency.SimulateCommit();
             DebugStorageLatency.SimulateFlushBlock(ct);
             await _indexFile.AtomicCommitAsync(ct).ConfigureAwait(false);

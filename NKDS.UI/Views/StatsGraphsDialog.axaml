@@ -43,7 +43,7 @@
 
                 <Border Height="1" Background="{DynamicResource MaterialDividerBrush}" Margin="0,6"/>
 
-                <!-- Step 1a: Saved Space (normal — junk/padding removed, AfterJunkRemovalSize ≤ TotalImageSize) -->
+                <!-- Step 1a: Saved Space (normal - junk/padding removed, AfterJunkRemovalSize <= TotalImageSize) -->
                 <StackPanel IsVisible="{Binding !HasBlockOverhead}" Spacing="0">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <Border Width="10" Height="10" Background="#4CAF50" CornerRadius="2" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -59,7 +59,7 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- Step 1b: Block Overhead (lossless format — block granularity exceeds original size) -->
+                <!-- Step 1b: Block Overhead (lossless format - block granularity exceeds original size) -->
                 <StackPanel IsVisible="{Binding HasBlockOverhead}" Spacing="0">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <Border Width="10" Height="10" Background="#FF7043" CornerRadius="2" VerticalAlignment="Center" Margin="0,0,8,0"/>

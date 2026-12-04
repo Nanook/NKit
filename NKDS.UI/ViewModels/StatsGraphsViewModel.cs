@@ -53,7 +53,7 @@ public class StatsGraphsViewModel : ViewModelBase
     public double AfterCompressionBarWidth => TotalImageSize > 0 ? (double)AfterCompressionSize / TotalImageSize : 0;
 
     /// <summary>
-    /// True when block granularity adds overhead — the block index requires more logical space than
+    /// True when block granularity adds overhead - the block index requires more logical space than
     /// the original images (AfterJunkRemovalSize &gt; TotalImageSize). Occurs for lossless formats
     /// (e.g. ISO9660) where many small files cause block-alignment waste that exceeds any savings
     /// from omitting recreation-data. When true, "Saved Space" is replaced with "Block Overhead"
