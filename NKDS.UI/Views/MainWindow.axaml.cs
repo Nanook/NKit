@@ -150,6 +150,10 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                             suggestedStart = await StorageProvider.TryGetFolderFromPathAsync(lastPath);
                         else if (Directory.Exists(Path.GetDirectoryName(lastPath)))
                             suggestedStart = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(lastPath)!);
+                        // Double-check: discard if the returned object's path is now gone
+                        // (Avalonia 12.2 may throw in OpenFolderPickerAsync with a stale IStorageFolder)
+                        if (suggestedStart?.TryGetLocalPath() is { } lp && !Directory.Exists(lp))
+                            suggestedStart = null;
                     }
                 }
                 catch { /* Ignore - open picker without suggested location */ }

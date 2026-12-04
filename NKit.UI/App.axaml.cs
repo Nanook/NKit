@@ -56,6 +56,8 @@ namespace NKit.Ui
                         MainWindow mainWindow = new MainWindow();
                         StartupTracer.LogStep("MainWindow created successfully");
 
+                        desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
+
                         StartupTracer.LogStep("Creating MainWindowViewModel");
                         MainWindowViewModel viewModel = new MainWindowViewModel();
                         StartupTracer.LogStep("MainWindowViewModel created successfully");
@@ -163,6 +165,30 @@ namespace NKit.Ui
             }
 
             StartupTracer.LogStep("OnApplicationExit() completed");
+        }
+
+        // ── Tray icon handlers ────────────────────────────────────────────────────
+
+        private void TrayIcon_Clicked(object sender, EventArgs e) => showMainWindow();
+        private void TrayMenuItem_ShowClicked(object sender, EventArgs e) => showMainWindow();
+
+        private void TrayMenuItem_QuitClicked(object sender, EventArgs e)
+        {
+            if (ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.TryShutdown();
+        }
+
+        private void showMainWindow()
+        {
+            if (ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                return;
+            Avalonia.Controls.Window win = desktop.MainWindow;
+            if (win == null) return;
+            win.Show();
+            win.ShowInTaskbar = true;
+            if (win.WindowState == Avalonia.Controls.WindowState.Minimized)
+                win.WindowState = Avalonia.Controls.WindowState.Normal;
+            win.Activate();
         }
     }
 }

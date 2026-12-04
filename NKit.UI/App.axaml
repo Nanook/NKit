@@ -5,6 +5,20 @@
 			 xmlns:themes="clr-namespace:Material.Styles.Themes;assembly=Material.Styles"
 			 xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              RequestedThemeVariant="Dark">
+	<!-- System tray icon -->
+	<TrayIcon.Icons>
+		<TrayIcons>
+			<TrayIcon Icon="/Assets/NKit.png" ToolTipText="NKit" Clicked="TrayIcon_Clicked">
+				<TrayIcon.Menu>
+					<NativeMenu>
+						<NativeMenuItem Header="Show NKit" Click="TrayMenuItem_ShowClicked"/>
+						<NativeMenuItemSeparator/>
+						<NativeMenuItem Header="Quit" Click="TrayMenuItem_QuitClicked"/>
+					</NativeMenu>
+				</TrayIcon.Menu>
+			</TrayIcon>
+		</TrayIcons>
+	</TrayIcon.Icons>
 	<Application.Resources>
 		<FontFamily x:Key="NKitDefaultFontFamily">/Assets/Fonts/#Roboto</FontFamily>
 		<!-- /Assets/Fonts/Roboto-Light.otf#Roboto Light-->
