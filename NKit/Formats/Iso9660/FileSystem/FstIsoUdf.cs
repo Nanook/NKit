@@ -218,14 +218,16 @@ namespace Nanook.NKit.Iso.Iso9660
         private void processFileSet(FstFile match, long baseOffset)
         {
             UdfDescriptorTag tag = UdfDescriptorTag.Parse(_ctx.FsBuff, 0);
-            if (tag.TagId == UdfTagId.TerminatingDescriptor)
+            if (tag == null || tag.TagId == UdfTagId.TerminatingDescriptor)
             {
                 match.Links[0].EncodedChildName = $"__udfFileSetEnd_{match.FsOffset:X}"; //there will be only 1
                 return;
             }
 
             UdfFileSetDescriptor fsd = UdfFileSetDescriptor.Parse(_ctx.FsBuff, 0);
+            if (fsd == null) return; // UDF file set data unrecognised or zeroed
             UdfLongAllocationDescriptor root = fsd.RootDirectoryIcb;
+            if (root == null) return; // No root directory ICB
             long fsOff = match.FsOffset + (root.ExtentLocation.LogicalBlock * (long)_vol.Volume.LogicalBlockSize);
             _vol.FileDescriptorFsOffset = fsOff;
 

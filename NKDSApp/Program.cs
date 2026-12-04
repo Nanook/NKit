@@ -155,6 +155,11 @@ namespace Nanook.NKit.Vfs
                 Console.WriteLine();
                 Console.WriteLine("Stack trace:");
                 Console.WriteLine(ex.StackTrace);
+                if (ex.InnerException != null)
+                {
+                    Console.WriteLine("Inner exception: " + ex.InnerException.Message);
+                    Console.WriteLine(ex.InnerException.StackTrace);
+                }
 #endif
                 return 1;
             }

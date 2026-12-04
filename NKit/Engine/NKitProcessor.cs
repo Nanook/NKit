@@ -231,6 +231,13 @@ namespace Nanook.NKit
             catch (Exception ex)
             {
                 ResultsWriteError = !task.Complete(false, isSetup ? ex.Message : ((_taskContext?.Steps[0]?.SourceFile?.FriendlyFullPath ?? "") + " : " + ex.Message));
+#if DEBUG
+                // Print inner exception stack trace so the actual NullReference location is visible
+                Exception inner = ex;
+                while (inner?.InnerException != null) inner = inner.InnerException;
+                if (inner != ex && inner != null)
+                    System.Diagnostics.Trace.WriteLine($"[DEBUG] Inner exception: {inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}");
+#endif
             }
             finally
             {
