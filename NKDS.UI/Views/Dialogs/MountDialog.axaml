@@ -63,11 +63,12 @@
         <!-- Content -->
         <StackPanel Margin="0,16,0,0" Spacing="16">
             <!-- Platform Unsupported Warning -->
+            <!-- Opacity on the Border applies to children too - encode alpha in the
+                 background colour instead so text stays fully opaque and readable. -->
             <Border IsVisible="{Binding !IsPlatformSupported}"
                     Padding="12"
                     CornerRadius="4"
-                    Background="{DynamicResource MaterialValidationErrorBrush}"
-                    Opacity="0.15">
+                    Background="#26FF4444">
                 <TextBlock Text="{Binding PlatformUnsupportedReason}"
                            Foreground="{DynamicResource MaterialValidationErrorBrush}"
                            TextWrapping="Wrap"

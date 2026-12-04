@@ -134,7 +134,7 @@ public class OperationProgressViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Formatted elapsed time display (e.g. "00:01:23").
     /// </summary>
-    public string ElapsedDisplay => Elapsed.ToString(@"hh\:mm\:ss");
+    public string ElapsedDisplay => $"{(int)Elapsed.TotalHours:D2}:{Elapsed.Minutes:D2}:{Elapsed.Seconds:D2}";
 
     /// <summary>
     /// True after the user has requested cancellation but before the operation has acknowledged it.
