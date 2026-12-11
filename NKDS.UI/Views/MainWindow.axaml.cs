@@ -120,13 +120,22 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         // With ShutdownMode=OnExplicitShutdown the window closing event no longer
         // auto-exits - wire up the X button explicitly so it still closes the app.
         // Guard against re-entry: TryShutdown closes all windows which fires Closing again.
+        // Guard against double-shutdown: if the OS (e.g. Windows Update) initiates shutdown,
+        // Avalonia calls DoShutdown itself before firing Closing, so TryShutdown throws
+        // InvalidOperationException - catch it and let the in-progress shutdown continue.
         Closing += (_, _) =>
         {
             if (_explicitShutdown) return;
             _explicitShutdown = true;
             if (Avalonia.Application.Current?.ApplicationLifetime is
                 Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.TryShutdown();
+            {
+                try
+                {
+                    desktop.TryShutdown();
+                }
+                catch (InvalidOperationException) { } // already shutting down - let it proceed
+            }
         };
 
         // Wire up drag-and-drop handlers for the main window.

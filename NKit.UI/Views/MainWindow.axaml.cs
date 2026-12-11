@@ -74,13 +74,22 @@ namespace NKit.Ui.Views
 
         // With ShutdownMode=OnExplicitShutdown, wire the X button to actually close.
         // Guard against re-entry: TryShutdown closes all windows which fires Closing again.
+        // Guard against double-shutdown: if the OS (e.g. Windows Update) initiates shutdown,
+        // Avalonia calls DoShutdown itself before firing Closing, so TryShutdown throws
+        // InvalidOperationException - catch it and let the in-progress shutdown continue.
         Closing += (_, _) =>
         {
             if (_explicitShutdown) return;
             _explicitShutdown = true;
             if (Avalonia.Application.Current?.ApplicationLifetime is
                 Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.TryShutdown();
+            {
+                try
+                {
+                    desktop.TryShutdown();
+                }
+                catch (InvalidOperationException) { } // already shutting down - let it proceed
+            }
         };
         }
 
