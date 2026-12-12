@@ -63,14 +63,21 @@ namespace NKit.Ui.Views
             DataContext = new MainWindowViewModel();
 
         // Minimize to tray: hide the window (and taskbar entry) when minimised.
-        this.PropertyChanged += (sender, e) =>
+        // Minimize to tray: Windows only - hide the window when minimised so the
+        // tray icon (set up in App.axaml.cs) is the only way to restore it.
+        // On Linux the tray icon is disabled (Avalonia issue #21979), so minimising
+        // just reduces to the taskbar as normal.
+        if (OperatingSystem.IsWindows())
         {
-            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
+            this.PropertyChanged += (sender, e) =>
             {
-                ShowInTaskbar = false;
-                this.Hide();
-            }
-        };
+                if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
+                {
+                    ShowInTaskbar = false;
+                    this.Hide();
+                }
+            };
+        }
 
         // With ShutdownMode=OnExplicitShutdown, wire the X button to actually close.
         // Guard against re-entry: TryShutdown closes all windows which fires Closing again.

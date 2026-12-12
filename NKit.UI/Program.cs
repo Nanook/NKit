@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.X11;
 using NKit.Ui.Helpers;
 using ReactiveUI.Avalonia;
 using System;
@@ -45,10 +46,20 @@ static class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        AppBuilder builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace()
             .UseReactiveUI(_ => { })
             .UseSkia();
+
+        // Use software rendering on Linux to prevent the owner window freezing after a
+        // modal dialog closes - the EGL swapchain fails to present the final frame on
+        // X11/XWayland with GPU rendering (Avalonia issue #22195, unfixed in 12.2.1).
+        if (OperatingSystem.IsLinux())
+            builder = builder.With(new X11PlatformOptions { RenderingMode = new[] { X11RenderingMode.Software } });
+
+        return builder;
+    }
 }

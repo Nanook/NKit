@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Dialogs;
+using Avalonia.X11;
 using NkdsUi.Services;
 using ReactiveUI.Avalonia;
 using System.Text;
@@ -44,15 +45,24 @@ static class Program
             .StartWithClassicDesktopLifetime(args);
     }
 
-    // Avalonia configuration, don't remove; also used by visual designer.
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     [System.Runtime.Versioning.SupportedOSPlatform("macos")]
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        AppBuilder builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace()
             .UseReactiveUI(_ => { })
             .UseManagedSystemDialogs();
+
+        // Use software rendering on Linux to prevent the owner window freezing after a
+        // modal dialog closes - the EGL swapchain fails to present the final frame on
+        // X11/XWayland with GPU rendering (Avalonia issue #22195, unfixed in 12.2.1).
+        if (OperatingSystem.IsLinux())
+            builder = builder.With(new X11PlatformOptions { RenderingMode = new[] { X11RenderingMode.Software } });
+
+        return builder;
+    }
 }

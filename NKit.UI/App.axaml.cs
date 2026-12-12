@@ -69,6 +69,11 @@ namespace NKit.Ui
                         StartupTracer.LogStep("Assigning MainWindow to desktop.MainWindow");
                         desktop.MainWindow = mainWindow;
                         StartupTracer.LogStep("MainWindow assigned successfully - UI should now be visible");
+
+                        // Tray icon: Windows only.
+                        // On Linux, Avalonia's DBusTrayIconImpl crashes on exit (issue #21979).
+                        if (OperatingSystem.IsWindows())
+                            setupTrayIcon();
                     }
                     catch (Exception windowEx)
                     {
@@ -165,6 +170,35 @@ namespace NKit.Ui
             }
 
             StartupTracer.LogStep("OnApplicationExit() completed");
+        }
+
+        // ── Tray icon helpers ─────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Creates and registers the system tray icon. Called only on Windows;
+        /// on Linux the DBusTrayIconImpl crashes on exit (Avalonia issue #21979).
+        /// </summary>
+        private void setupTrayIcon()
+        {
+            Avalonia.Controls.NativeMenuItem showItem = new Avalonia.Controls.NativeMenuItem { Header = "Show NKit" };
+            showItem.Click += TrayMenuItem_ShowClicked;
+            Avalonia.Controls.NativeMenuItem quitItem = new Avalonia.Controls.NativeMenuItem { Header = "Quit" };
+            quitItem.Click += TrayMenuItem_QuitClicked;
+
+            Avalonia.Controls.NativeMenu menu = new Avalonia.Controls.NativeMenu();
+            menu.Items.Add(showItem);
+            menu.Items.Add(new Avalonia.Controls.NativeMenuItemSeparator());
+            menu.Items.Add(quitItem);
+
+            using System.IO.Stream iconStream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://NKit.UI/Assets/NKit.png"));
+            Avalonia.Controls.TrayIcon trayIcon = new Avalonia.Controls.TrayIcon
+            {
+                ToolTipText = "NKit",
+                Icon = new Avalonia.Controls.WindowIcon(iconStream),
+                Menu = menu
+            };
+            trayIcon.Clicked += TrayIcon_Clicked;
+            Avalonia.Controls.TrayIcon.SetIcons(this, new Avalonia.Controls.TrayIcons { trayIcon });
         }
 
         // ── Tray icon handlers ────────────────────────────────────────────────────

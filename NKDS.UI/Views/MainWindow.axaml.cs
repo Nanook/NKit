@@ -106,16 +106,21 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         PositionChanged += (_, _) => saveWindowState();
         this.GetObservable(ClientSizeProperty).Subscribe(_ => saveWindowState());
 
-        // Minimize to tray: hide the window (and taskbar entry) when minimised.
-        // The tray icon (defined in App.axaml) lets the user restore it.
-        this.GetObservable(WindowStateProperty).Subscribe(state =>
+        // Minimize to tray: Windows only - hide the window when minimised so the
+        // tray icon (set up in App.axaml.cs) is the only way to restore it.
+        // On Linux the tray icon is disabled (Avalonia issue #21979), so minimising
+        // just reduces to the taskbar as normal.
+        if (OperatingSystem.IsWindows())
         {
-            if (state == WindowState.Minimized)
+            this.GetObservable(WindowStateProperty).Subscribe(state =>
             {
-                ShowInTaskbar = false;
-                this.Hide();
-            }
-        });
+                if (state == WindowState.Minimized)
+                {
+                    ShowInTaskbar = false;
+                    this.Hide();
+                }
+            });
+        }
 
         // With ShutdownMode=OnExplicitShutdown the window closing event no longer
         // auto-exits - wire up the X button explicitly so it still closes the app.
