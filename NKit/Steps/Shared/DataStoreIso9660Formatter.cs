@@ -1469,6 +1469,7 @@ namespace Nanook.NKit.Steps.Shared
         }
 
         public bool AlreadyExists => _imageWriter?.AlreadyExists ?? false;
+        public void SetCancellationToken(System.Threading.CancellationToken cancellationToken) => _imageWriter?.SetCancellationToken(cancellationToken);
 
         /// <summary>
         /// Resolves the target nkfs file type for a given FsType.

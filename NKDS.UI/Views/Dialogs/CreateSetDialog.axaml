@@ -37,7 +37,6 @@
                                         Padding="0"
                                         x:Name="FolderHistoryButton"/>
                                 <TextBox Text="{Binding FolderPath, Mode=TwoWay}"
-                                         MaxLength="260"
                                          PlaceholderText="Select or type folder path..."
                                          x:Name="FolderPathTextBox"/>
                             </DockPanel>

@@ -25,6 +25,12 @@
     </Design.DataContext>
 	<!-- Ensures bottom of windows isn't truncated when in full screen. -->
 	<Window.Styles>
+		<!-- Hide the title TextBlock drawn by WindowDrawnDecorations so Window.Title
+		     appears in the OS taskbar / Alt+Tab only, without overlapping the custom
+		     SVG logo in the app's extended client area. Requires Avalonia 12.2+. -->
+		<Style Selector="WindowDrawnDecorations /template/ TextBlock">
+			<Setter Property="IsVisible" Value="False"/>
+		</Style>
 		<Style Selector="Window[WindowState=Maximized]">
 			<Setter Property="Padding" Value="8" />
 		</Style>

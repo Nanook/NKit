@@ -19,6 +19,7 @@ public static class FormatMappings
             ("wii", "iso") => ["iso", "rvz", "ciso", "wbfs"],
             ("wiiu", "iso") => ["iso", "wux", "app"],
             ("wiiu", "app") => ["app"],
+            ("wiiu", "cdn") => ["app"],
             ("directories", "folder") => ["dir"],
 
             // Xbox/Xbox360

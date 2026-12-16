@@ -95,7 +95,7 @@ namespace Nanook.NKit
             {
                 Stream strm;
                 if (!_testMode && WriteFile && !string.IsNullOrWhiteSpace(fileName))
-                    strm = new FileStream(Path.Combine(this.BasePath, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.None, 0x200000);
+                    strm = new FileStream(Path.Combine(this.BasePath, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.None, 0x200000, FileOptions.SequentialScan);
                 else
                     strm = new HackStream(Stream.Null, false); //will calculate the position / length rather than return 0
                 strm.Write(buffer, offset, count);

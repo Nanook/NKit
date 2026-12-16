@@ -20,6 +20,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     private DatVerificationWindow? _datVerificationWindow;
     private bool _isWindowReady;
     private bool _useNativeTitleBar;
+    private bool _explicitShutdown;
 
     /// <summary>
     /// Parameterless constructor required by Avalonia XAML loader / designer.
@@ -68,9 +69,11 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         }
         else
         {
-            // Windows / macOS: owner-drawn chrome, no OS title bar visible.
-            // Keep Title blank - the custom chrome is the visual identity.
-            Title = "";
+            // Windows / macOS: extended client area with owner-drawn SVG logo chrome.
+            // Set Title so the OS taskbar / Alt+Tab shows the app name. The drawn
+            // CSD title TextBlock is hidden via style (WindowDrawnDecorations) so it
+            // does not overlay the custom logo - this was not possible before Avalonia 12.2.
+            Title = $"NKDS v{Nanook.NKit.AppSettings.GetVersion()}";
         }
 
         // Obtain services from ServiceRegistry
@@ -103,6 +106,43 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         PositionChanged += (_, _) => saveWindowState();
         this.GetObservable(ClientSizeProperty).Subscribe(_ => saveWindowState());
 
+        // Minimize to tray: Windows only - hide the window when minimised so the
+        // tray icon (set up in App.axaml.cs) is the only way to restore it.
+        // On Linux the tray icon is disabled (Avalonia issue #21979), so minimising
+        // just reduces to the taskbar as normal.
+        if (OperatingSystem.IsWindows())
+        {
+            this.GetObservable(WindowStateProperty).Subscribe(state =>
+            {
+                if (state == WindowState.Minimized)
+                {
+                    ShowInTaskbar = false;
+                    this.Hide();
+                }
+            });
+        }
+
+        // With ShutdownMode=OnExplicitShutdown the window closing event no longer
+        // auto-exits - wire up the X button explicitly so it still closes the app.
+        // Guard against re-entry: TryShutdown closes all windows which fires Closing again.
+        // Guard against double-shutdown: if the OS (e.g. Windows Update) initiates shutdown,
+        // Avalonia calls DoShutdown itself before firing Closing, so TryShutdown throws
+        // InvalidOperationException - catch it and let the in-progress shutdown continue.
+        Closing += (_, _) =>
+        {
+            if (_explicitShutdown) return;
+            _explicitShutdown = true;
+            if (Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                try
+                {
+                    desktop.TryShutdown();
+                }
+                catch (InvalidOperationException) { } // already shutting down - let it proceed
+            }
+        };
+
         // Wire up drag-and-drop handlers for the main window.
         // Dropping files opens the Add Images dialog pre-populated with the dropped files.
         AddHandler(DragDrop.DragOverEvent, OnMainWindowDragOver, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
@@ -124,6 +164,10 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                             suggestedStart = await StorageProvider.TryGetFolderFromPathAsync(lastPath);
                         else if (Directory.Exists(Path.GetDirectoryName(lastPath)))
                             suggestedStart = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(lastPath)!);
+                        // Double-check: discard if the returned object's path is now gone
+                        // (Avalonia 12.2 may throw in OpenFolderPickerAsync with a stale IStorageFolder)
+                        if (suggestedStart?.TryGetLocalPath() is { } lp && !Directory.Exists(lp))
+                            suggestedStart = null;
                     }
                 }
                 catch { /* Ignore - open picker without suggested location */ }

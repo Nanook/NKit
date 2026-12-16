@@ -159,5 +159,13 @@ namespace NKitDataStore.Interfaces
         /// Default is 8 when not changed.
         /// </summary>
         int CompressionParallelism { get; set; }
+
+        /// <summary>
+        /// Sets the pipeline CancellationToken to pass through to block compression waits.
+        /// When the token is cancelled while all compression slots are occupied, the semaphore
+        /// wait unblocks immediately with OperationCanceledException rather than blocking
+        /// indefinitely. Must be called before the first WriteData/BeginWriteStream call.
+        /// </summary>
+        void SetCancellationToken(CancellationToken cancellationToken);
     }
 }

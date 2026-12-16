@@ -52,12 +52,36 @@ public class StatsGraphsViewModel : ViewModelBase
     public double AfterDedupBarWidth => TotalImageSize > 0 ? (double)AfterDedupSize / TotalImageSize : 0;
     public double AfterCompressionBarWidth => TotalImageSize > 0 ? (double)AfterCompressionSize / TotalImageSize : 0;
 
-    // Stacked bar segment widths (each as a fraction of the total, for Grid column proportions)
-    // Segments from left to right: Stored | Compression Saved | Dedup Saved | Createable Removed
-    public double StoredSegment => TotalImageSize > 0 ? (double)AfterCompressionSize / TotalImageSize : 0;
-    public double CompressionSavedSegment => TotalImageSize > 0 ? (double)(AfterDedupSize - AfterCompressionSize) / TotalImageSize : 0;
-    public double DedupSavedSegment => TotalImageSize > 0 ? (double)(AfterJunkRemovalSize - AfterDedupSize) / TotalImageSize : 0;
-    public double CreateableRemovedSegment => TotalImageSize > 0 ? (double)(TotalImageSize - AfterJunkRemovalSize) / TotalImageSize : 0;
+    /// <summary>
+    /// True when block granularity adds overhead - the block index requires more logical space than
+    /// the original images (AfterJunkRemovalSize &gt; TotalImageSize). Occurs for lossless formats
+    /// (e.g. ISO9660) where many small files cause block-alignment waste that exceeds any savings
+    /// from omitting recreation-data. When true, "Saved Space" is replaced with "Block Overhead"
+    /// in the stats table, and the bar chart normalises against AfterJunkRemovalSize so segments
+    /// still sum to 1.0 without clipping.
+    /// </summary>
+    public bool HasBlockOverhead => AfterJunkRemovalSize > TotalImageSize;
+
+    /// <summary>Absolute size of the junk-removal savings (normal) or block overhead (overhead case).</summary>
+    public long AbsJunkRemoved => Math.Abs(TotalImageSize - AfterJunkRemovalSize);
+
+    public string JunkRemovedAbsDisplay => FormatBytes(AbsJunkRemoved);
+    public double JunkRemovalAbsPct => TotalImageSize > 0 ? (double)AbsJunkRemoved / TotalImageSize * 100 : 0;
+
+    /// <summary>
+    /// Reference size for stacked bar proportions.
+    /// Normally TotalImageSize; when there is block overhead, AfterJunkRemovalSize (the actual
+    /// starting point for dedup/compression) is used so all segments sum to exactly 1.0.
+    /// </summary>
+    private long EffectiveReferenceSize => Math.Max(TotalImageSize, AfterJunkRemovalSize);
+
+    // Stacked bar segment widths (each as a fraction of EffectiveReferenceSize, for Grid row proportions).
+    // Segments top-to-bottom: Createable Removed (green) | Dedup Saved (purple) | Compression Saved (blue) | Stored (orange).
+    // When HasBlockOverhead, CreateableRemovedSegment is 0 and the remaining three sum to 1.0 exactly.
+    public double StoredSegment => EffectiveReferenceSize > 0 ? (double)AfterCompressionSize / EffectiveReferenceSize : 0;
+    public double CompressionSavedSegment => EffectiveReferenceSize > 0 ? Math.Max(0, (double)(AfterDedupSize - AfterCompressionSize) / EffectiveReferenceSize) : 0;
+    public double DedupSavedSegment => EffectiveReferenceSize > 0 ? Math.Max(0, (double)(AfterJunkRemovalSize - AfterDedupSize) / EffectiveReferenceSize) : 0;
+    public double CreateableRemovedSegment => EffectiveReferenceSize > 0 ? Math.Max(0, (double)(TotalImageSize - AfterJunkRemovalSize) / EffectiveReferenceSize) : 0;
 
     private static string FormatBytes(long bytes)
     {

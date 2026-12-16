@@ -37,9 +37,10 @@ public class CreateSetDialogViewModel : ViewModelBase
     public string[] BlockSizeOptions { get; } = ["Default (64 KiB)", "4 KiB", "8 KiB", "16 KiB", "32 KiB", "64 KiB", "128 KiB", "256 KiB", "512 KiB", "1 MiB"];
 
     /// <summary>
-    /// Maximum allowed length for a folder path (Windows MAX_PATH).
+    /// Maximum allowed length for a folder path.
+    /// Linux supports paths up to 4096 characters; Windows MAX_PATH is 260.
     /// </summary>
-    internal const int MaxFolderPathLength = 260;
+    internal const int MaxFolderPathLength = 4096;
 
     /// <summary>
     /// The DataStore folder path. Bindable two-way for the inline folder text box.

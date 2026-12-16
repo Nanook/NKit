@@ -6,6 +6,7 @@
              xmlns:vm="using:NkdsUi.ViewModels"
              xmlns:controls="using:NkdsUi.Views.Controls"
              RequestedThemeVariant="Dark">
+
 	<Application.DataTemplates>
 		<DataTemplate DataType="vm:ImageListViewModel">
 			<controls:ImageListControl/>

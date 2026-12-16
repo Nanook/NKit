@@ -15,6 +15,7 @@ namespace NKit.Ui.Views
     public partial class MainWindow : Window
     {
         private bool _useNativeTitleBar;
+    private bool _explicitShutdown;
 
         public MainWindow()
         {
@@ -52,12 +53,51 @@ namespace NKit.Ui.Views
             }
             else
             {
-                // Windows / macOS: owner-drawn chrome, no OS title bar visible.
-                // Keep Title blank - the custom chrome is the visual identity.
-                Title = "";
+                // Windows / macOS: extended client area with owner-drawn SVG logo chrome.
+                // Set Title so the OS taskbar / Alt+Tab shows the app name. The drawn
+                // CSD title TextBlock is hidden via style (WindowDrawnDecorations) so it
+                // does not overlay the custom logo - this was not possible before Avalonia 12.2.
+                Title = $"NKit v{Nanook.NKit.AppSettings.GetVersion()}";
             }
 
             DataContext = new MainWindowViewModel();
+
+        // Minimize to tray: hide the window (and taskbar entry) when minimised.
+        // Minimize to tray: Windows only - hide the window when minimised so the
+        // tray icon (set up in App.axaml.cs) is the only way to restore it.
+        // On Linux the tray icon is disabled (Avalonia issue #21979), so minimising
+        // just reduces to the taskbar as normal.
+        if (OperatingSystem.IsWindows())
+        {
+            this.PropertyChanged += (sender, e) =>
+            {
+                if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
+                {
+                    ShowInTaskbar = false;
+                    this.Hide();
+                }
+            };
+        }
+
+        // With ShutdownMode=OnExplicitShutdown, wire the X button to actually close.
+        // Guard against re-entry: TryShutdown closes all windows which fires Closing again.
+        // Guard against double-shutdown: if the OS (e.g. Windows Update) initiates shutdown,
+        // Avalonia calls DoShutdown itself before firing Closing, so TryShutdown throws
+        // InvalidOperationException - catch it and let the in-progress shutdown continue.
+        Closing += (_, _) =>
+        {
+            if (_explicitShutdown) return;
+            _explicitShutdown = true;
+            if (Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                try
+                {
+                    desktop.TryShutdown();
+                }
+                catch (InvalidOperationException) { } // already shutting down - let it proceed
+            }
+        };
         }
 
         private void filter_KeyUp(object sender, KeyEventArgs e)

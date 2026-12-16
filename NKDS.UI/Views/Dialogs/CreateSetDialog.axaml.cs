@@ -12,11 +12,17 @@ public partial class CreateSetDialog : ReactiveWindow<CreateSetDialogViewModel>
     {
         InitializeComponent();
 
-        // Once the window has sized to content, lock the height so only horizontal resizing is allowed
+        // Once the window has sized to content, lock the height so only horizontal resizing is allowed.
+        // Guard against NaN: on Linux, Height may still be NaN when Opened fires because SizeToContent
+        // hasn't been resolved by the platform yet. Skip locking in that case - the dialog still works,
+        // it just won't have its height constrained.
         Opened += (_, _) =>
         {
-            MinHeight = Height;
-            MaxHeight = Height;
+            if (!double.IsNaN(Height) && Height > 0)
+            {
+                MinHeight = Height;
+                MaxHeight = Height;
+            }
         };
 
         // Toggle history popup when the dropdown button is clicked

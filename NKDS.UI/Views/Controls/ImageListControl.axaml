@@ -174,14 +174,26 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="CRC32"
-                                    Binding="{Binding Crc32Hex}"
-                                    Width="95"
-                                    Tag="Crc32"/>
-                <DataGridTextColumn Header="XxHash64"
-                                    Binding="{Binding XxHash64Hex}"
-                                    Width="160"
-                                    Tag="XxHash64"/>
+                <DataGridTemplateColumn Header="CRC32" Width="95" Tag="Crc32">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:ImageRowViewModel">
+                            <TextBlock Text="{Binding Crc32Hex}"
+                                       FontFamily="Consolas,Courier New,monospace"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="XxHash64" Width="160" Tag="XxHash64">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:ImageRowViewModel">
+                            <TextBlock Text="{Binding XxHash64Hex}"
+                                       FontFamily="Consolas,Courier New,monospace"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTemplateColumn Header="Analysis" Width="150" Tag="Analysis">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="vm:ImageRowViewModel">

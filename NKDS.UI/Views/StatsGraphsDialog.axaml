@@ -43,19 +43,37 @@
 
                 <Border Height="1" Background="{DynamicResource MaterialDividerBrush}" Margin="0,6"/>
 
-                <!-- Step 1: Saved Space -->
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Width="10" Height="10" Background="#4CAF50" CornerRadius="2" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBlock Grid.Column="1" Text="Saved Space" Foreground="#4CAF50" FontWeight="SemiBold"/>
-                    <TextBlock Grid.Column="2" Text="{Binding JunkRemovedDisplay}" FontWeight="Bold" HorizontalAlignment="Right"/>
-                </Grid>
-                <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
-                    <TextBlock Text="Recreatable data discarded (padding, nulls, compression)" Opacity="0.5" FontSize="11"/>
-                </Grid>
-                <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
-                    <TextBlock Text="Saved" Opacity="0.7"/>
-                    <TextBlock Grid.Column="1" Text="{Binding JunkRemovalPct, StringFormat='{}{0:F1}%'}" Opacity="0.7" HorizontalAlignment="Right"/>
-                </Grid>
+                <!-- Step 1a: Saved Space (normal - junk/padding removed, AfterJunkRemovalSize <= TotalImageSize) -->
+                <StackPanel IsVisible="{Binding !HasBlockOverhead}" Spacing="0">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="10" Height="10" Background="#4CAF50" CornerRadius="2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Grid.Column="1" Text="Saved Space" Foreground="#4CAF50" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="2" Text="{Binding JunkRemovedDisplay}" FontWeight="Bold" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
+                        <TextBlock Text="Recreatable data discarded (padding, nulls, compression)" Opacity="0.5" FontSize="11"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
+                        <TextBlock Text="Saved" Opacity="0.7"/>
+                        <TextBlock Grid.Column="1" Text="{Binding JunkRemovalPct, StringFormat='{}{0:F1}%'}" Opacity="0.7" HorizontalAlignment="Right"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Step 1b: Block Overhead (lossless format - block granularity exceeds original size) -->
+                <StackPanel IsVisible="{Binding HasBlockOverhead}" Spacing="0">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="10" Height="10" Background="#FF7043" CornerRadius="2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Grid.Column="1" Text="Block Overhead" Foreground="#FF7043" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="2" Text="{Binding JunkRemovedAbsDisplay}" FontWeight="Bold" HorizontalAlignment="Right" Foreground="#FF7043"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
+                        <TextBlock Text="Block alignment overhead: lossless format requires more block space than the original" Opacity="0.5" FontSize="11" TextWrapping="Wrap"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="18,0,0,0">
+                        <TextBlock Text="Overhead" Opacity="0.7"/>
+                        <TextBlock Grid.Column="1" Text="{Binding JunkRemovalAbsPct, StringFormat='{}{0:F1}%'}" Opacity="0.7" HorizontalAlignment="Right"/>
+                    </Grid>
+                </StackPanel>
 
                 <Border Height="1" Background="{DynamicResource MaterialDividerBrush}" Margin="0,6"/>
 

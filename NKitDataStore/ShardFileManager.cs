@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace NKitDataStore
 {
@@ -80,22 +82,19 @@ namespace NKitDataStore
         /// <exception cref="IOException">If write fails.</exception>
         public (int fileId, long offset, int length) WriteBlock(byte[] data, int offset, int length)
         {
+            int resultFileId;
+            long resultOffset;
+
             lock (_writeLock)
             {
-                // NO SPILLOVER: Check if we need to rotate BEFORE writing
-                // shardSize 0 means unlimited single shard (no rotation)
                 if (_shardSize > 0 && _currentShardSize + length > _shardSize)
                     rotateShard();
 
-                // Ensure current shard is open
                 if (_currentWriteStream == null)
                     openCurrentShard();
 
-                long writeOffset = _currentShardSize;
+                resultOffset = _currentShardSize;
 
-                // Write the block via the buffered stream to reduce syscalls.
-                // Ensure a BufferedStream wrapper exists and use it for all writes
-                // so that the underlying FileStream is consistently buffered.
                 if (_currentBufferedStream == null && _currentWriteStream != null)
                 {
                     try
@@ -114,15 +113,20 @@ namespace NKitDataStore
                 }
                 else
                 {
-                    // Fallback: write directly to file stream if buffer couldn't be created
                     _currentWriteStream!.Write(data, offset, length);
                 }
 
-                // Update size tracking
                 _currentShardSize += length;
-
-                return (_currentFileId, writeOffset, length);
+                resultFileId = _currentFileId;
             }
+
+            // Simulate network/HDD latency OUTSIDE the lock so all 8 compression slots
+            // can be occupied concurrently without serialising through _writeLock.
+            DebugStorageLatency.SimulateWrite();
+            // Simulate a fully-blocked network write (holds the slot indefinitely).
+            DebugStorageLatency.SimulateWriteBlock();
+
+            return (resultFileId, resultOffset, length);
         }
 
         /// <summary>
@@ -497,6 +501,29 @@ namespace NKitDataStore
                 try { _currentBufferedStream?.Flush(); } catch { }
                 try { _currentWriteStream?.Flush(); } catch { }
             }
+            DebugStorageLatency.SimulateFlush(); // debug: simulate HDD/network flush latency
+        }
+
+        /// <summary>
+        /// Async version of <see cref="FlushWrite"/>. Uses <see cref="Stream.FlushAsync"/>
+        /// so it can be interrupted by the CancellationToken when storage is unresponsive.
+        /// </summary>
+        public async Task FlushWriteAsync(CancellationToken ct = default)
+        {
+            // Capture stream references under lock (no I/O under lock - can't await inside lock)
+            Stream? buffered;
+            Stream? write;
+            lock (_writeLock)
+            {
+                buffered = _currentBufferedStream;
+                write = _currentWriteStream;
+            }
+            ct.ThrowIfCancellationRequested();
+            if (buffered != null)
+                await buffered.FlushAsync(ct).ConfigureAwait(false);
+            else if (write != null)
+                await write.FlushAsync(ct).ConfigureAwait(false);
+            DebugStorageLatency.SimulateFlush();
         }
 
         /// <summary>
@@ -543,7 +570,8 @@ namespace NKitDataStore
                 FileMode.OpenOrCreate,
                 FileAccess.Write,
                 FileShare.ReadWrite,
-                _writeBufferSize); // Allow reads while writing!
+                _writeBufferSize,
+                FileOptions.SequentialScan); // pure append - pages need not be retained after write
 
             _currentWriteStream.Seek(0, SeekOrigin.End);
             _currentShardSize = _currentWriteStream.Position;

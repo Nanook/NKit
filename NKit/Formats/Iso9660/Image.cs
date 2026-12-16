@@ -581,7 +581,7 @@ namespace Nanook.NKit.Iso.Iso9660
             long io;
             if (skipTo > _position && _context.SkipType != SkipType.End)
             {
-                if ((_area.Type == AreaType.FileSystem && (_fsInfo.InvalidFileSystem || _fsInfo.FileSystem != null)) || _area.Type == AreaType.Other)
+                if ((_area.Type == AreaType.FileSystem && (_fsInfo != null) && (_fsInfo.InvalidFileSystem || _fsInfo.FileSystem != null)) || _area.Type == AreaType.Other)
                 {
                     bool toEnd = !getPartitionInfo(skipTo, out io); //end
                     if (toEnd)

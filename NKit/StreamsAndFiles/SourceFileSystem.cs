@@ -218,8 +218,8 @@ namespace Nanook.NKit
                         continue;
 
                     string ext = getDataStoreEntryExtension(image.Format);
-                    // For APP, CUE, and GDI images we present them as a folder named after the image (no extension)
-                    string entryName = (image.Format == ImageFormat.App || image.Format == ImageFormat.Cue || image.Format == ImageFormat.Gdi)
+                    // For APP, CDN, CUE, and GDI images we present them as a folder named after the image (no extension)
+                    string entryName = (image.Format == ImageFormat.App || image.Format == ImageFormat.Cdn || image.Format == ImageFormat.Cue || image.Format == ImageFormat.Gdi)
                         ? image.Name
                         : image.Name + ext;
                     if (duplicateNames.Contains(image.Name))
@@ -300,10 +300,15 @@ namespace Nanook.NKit
 
         private static string getDataStoreEntryExtension(ImageFormat format)
         {
-            // APP, CUE, and GDI stored images are represented as folders (no extension)
+            // APP, CDN, CUE, and GDI stored images are represented as folders (no extension)
             // so the scanner can enter them and discover their internal structure.
+            // CDN (WiiU tmd.X versioned content) maps to ContainerType.TmdApp on reconstruct,
+            // exactly like App, so it must also list without extension or the export mask
+            // built by NkdsOperations (no extension for Cdn) won't match the scan entry.
             // CueFolder is also empty but is skipped from listing entirely.
             if (format == ImageFormat.App)
+                return string.Empty;
+            if (format == ImageFormat.Cdn)
                 return string.Empty;
             if (format == ImageFormat.Cue)
                 return string.Empty;
