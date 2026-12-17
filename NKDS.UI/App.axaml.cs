@@ -111,7 +111,7 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(quitItem);
 
-        using System.IO.Stream iconStream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://NkdsUi/Assets/NKDS.png"));
+        using System.IO.Stream iconStream = Avalonia.Platform.AssetLoader.Open(new Uri($"avares://{typeof(App).Assembly.GetName().Name}/Assets/NKDS.png"));
         TrayIcon trayIcon = new TrayIcon
         {
             ToolTipText = "NKDS",

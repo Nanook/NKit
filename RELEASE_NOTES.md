@@ -1,9 +1,8 @@
-## NKit v3.2.3
-
-### Added
-- **Tray icon and minimize to tray** - Both NKit.UI and NKDS.UI now show a system tray icon on Windows; closing the window minimises to tray rather than exiting
+## NKit v3.2.4
 
 ### Fixed
+- **UI - startup crash on Windows** - Tray icon asset URI used a hardcoded assembly name that did not match the actual output name; URI is now derived from the assembly at runtime
+- **UI - blank window title in taskbar** - The taskbar button for NKit.UI and NKDS.UI showed no title; fixed via a `WindowDrawnDecorations` title style
 - **NKDS add hang at ~49%** - `BinaryTransaction.CommitAsync` blocked indefinitely on shard flush; commit path is now fully async with cancellation token threading and a 60-second watchdog on dispose
 - **WiiU CDN images - missing extension** - `.cdn` files were stored with no extension, making them unrecognisable in the DataStore after a dedupe round-trip
 - **PSP Go / Dreamcast UDF crash** - UDF discs containing a descriptor with `TagId=0` (None) caused a `NullReferenceException` in `FstIsoUdf.processFileSet`
@@ -18,7 +17,7 @@
 - **NKDS UI - elapsed timer overflow** - Timer display wrapped at 24 hours during long batch runs
 
 ### Changed
-- **Avalonia upgraded to 12.2.1** - Both UIs updated; includes taskbar title fix via `WindowDrawnDecorations` style and X11 software rendering on Linux to prevent post-dialog window freezes
+- **Avalonia upgraded to 12.2.1** - Both UIs updated; includes X11 software rendering on Linux to prevent post-dialog window freezes
 
 ### Performance
 - **Forward-only file I/O cache pressure** - `FileOptions.SequentialScan` applied to source image reads, shard writes, and output writes; reduces peak Windows file cache growth during large batch runs
@@ -27,6 +26,12 @@ All binaries are self-contained AOT-compiled native executables. No .NET runtime
 
 For documentation and setup instructions, see the [Wiki](https://github.com/Nanook/NKit/wiki).
 For recent changes and known issues, see [Current Status](https://github.com/Nanook/NKit/wiki/Current-Status).
+
+---
+
+## NKit v3.2.3 ⚠️ Yanked
+
+> Both UIs fail to start on Windows due to a tray icon asset URI bug. Use v3.2.4.
 
 ---
 
