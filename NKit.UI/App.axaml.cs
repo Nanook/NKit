@@ -190,7 +190,7 @@ namespace NKit.Ui
             menu.Items.Add(new Avalonia.Controls.NativeMenuItemSeparator());
             menu.Items.Add(quitItem);
 
-            using System.IO.Stream iconStream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://NKit.UI/Assets/NKit.png"));
+            using System.IO.Stream iconStream = Avalonia.Platform.AssetLoader.Open(new Uri($"avares://{typeof(App).Assembly.GetName().Name}/Assets/NKit.png"));
             Avalonia.Controls.TrayIcon trayIcon = new Avalonia.Controls.TrayIcon
             {
                 ToolTipText = "NKit",
