@@ -30,7 +30,7 @@ namespace Nanook.NKit
                     {
                         IFsFolder mainFsRoot = sra.FsInfo?.FileSystem?.Root;
                         if (mainFsRoot is Iso.Iso9660.FstFolder)
-                            vRoot.Files.AddRange(sra.FsInfo.FileSystem.Files[0].Parent.Files.Distinct());
+                            vRoot.Files.AddRange(sra.FsInfo.FileSystem.Files[0].Parent.Files);
                         vRoot.Folders.Add(new FsFolder() { Files = mainFsRoot?.Files ?? new List<IFsFile>(), Folders = mainFsRoot?.Folders ?? new List<IFsFolder>(), Parent = vRoot, Name = string.Format("{0} {1}", (sra.AreaInfo.AreaNo + 1).ToString("D2"), sra.AreaInfo.Type.ToString()) });
                     }
                     _virtualFs = vRoot;
