@@ -270,6 +270,17 @@ namespace Nanook.NKit.Iso.Iso9660
                 {
                     _area = setAreaBlockInfo(_nextArea, _fsInfo, _area.FsOffset);
 
+                    // The preceding area's calculateBlockOffset reads ahead up to SectionSize bytes
+                    // regardless of that area's extent, leaving the stream past the boundary.  Seek
+                    // back to _position (this area's logical disc offset) now, before any reads for
+                    // this area.  This covers both FileSystem and Audio area types: audio areas have
+                    // no header-read phase so they depend entirely on the section fill starting at
+                    // the right position.  For seekable local files this is a direct seek (free).
+                    // For forward-only archive sources the BufferStream serves from its cache; the
+                    // manager reads forward through any gap as needed.
+                    skipStreamTo(_position);
+                    pos = 0;
+
                     //AddressMode = Area means we're not reusing the Filesystem from a previous track
                     if (_area.Type == AreaType.FileSystem)
                     {
@@ -387,6 +398,24 @@ namespace Nanook.NKit.Iso.Iso9660
                             if (pos == 0)
                                 readBuf(buf, ref pos, (int)_area.BlockSize); //read more if any
                             _currTrack.PhysicalOffset = Ecm.SectorToLba(buf, 0) * _area.BlockSize;
+                            // Publish the physical LBA for this area's first sector into the AreaInfo
+                            // properties NOW, before any parallel SectionProcessor touches this area.
+                            // SectorPaddingPacker.Analyse uses Properties["PhysicalOffset"] to derive
+                            // startLba for MSF comparison.  For areas created by _tracklessAreaInsert
+                            // (no CUE track at this exact image offset), the value is otherwise null
+                            // until SetScanProperties runs at the end of the step, which is too late:
+                            // SectionProcessor would use startLba=0, miscompare the MSF bytes, mark
+                            // the section Creatable:false, and store an unnecessary padding pack.
+                            // The seek above ensures buf[0] is this area's first sector, so
+                            // SectorToLba gives the right LBA and the Properties entry is correct.
+                            // Only publish for _tracklessAreaInsert areas: those are the only areas
+                            // where the SectionProcessor would otherwise use startLba=0 and mark
+                            // sectors Creatable:false unnecessarily.  For normal tracked areas
+                            // (CHD, real CUE entries) the value is null by default, which the
+                            // SectionProcessor treats as 0 — the same result — without changing
+                            // the existing scan YAML output.
+                            if (_area.Properties != null && _tracklessAreaInsert && _currTrack.PhysicalOffset != 0)
+                                _area.Properties["PhysicalOffset"] = (ulong)_currTrack.PhysicalOffset;
                         }
                     }
 
@@ -716,6 +745,18 @@ namespace Nanook.NKit.Iso.Iso9660
             if (chdTrk == null)
             {
                 trk = _file.IndexFile == null ? null : _file.IndexFile.Items.FirstOrDefault(a => a.ImageOffset == ai.ImageOffset);
+                // For areas created by _tracklessAreaInsert (no CUE track starts at this exact
+                // image offset), inherit the sector FORMAT of the track that was used for the
+                // previous area.  Without this, setAreaBlockInfo falls back to blockSize=2048/
+                // blockFsOffset=0, misframing raw Mode1/2352 sectors that lie beyond the ISO9660
+                // volume.  _currTrack is always set by the previous area's setAreaBlockInfo call
+                // and works for both real-BIN reads (_file.IndexFile present) and DataStore reads
+                // (_file.IndexFile is null).  A Clone() is used so that _currTrack.PhysicalOffset
+                // mutation during this area does not overwrite the previous track's value and
+                // corrupt earlier area metadata.  Audio tracks are excluded so that audio-only
+                // trailing areas are not misframed as data sectors.
+                if (trk == null && _currTrack != null && _currTrack.BasicType != IndexTrackBasicType.Audio && _currTrack.BasicType != IndexTrackBasicType.Unknown)
+                    trk = _currTrack.Clone();
                 if (trk != null)
                 {
                     trackIndex = trk.TrackIndex;

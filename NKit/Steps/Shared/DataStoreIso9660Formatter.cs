@@ -239,13 +239,23 @@ namespace Nanook.NKit.Steps.Shared
                     else
                     {
                         // Fallback: derive PhysicalOffset from the SourceFileTrack when the scan
-                        // property is not set (e.g. Dreamcast continuation partitions).
+                        // property is not set (e.g. Dreamcast continuation partitions, or areas
+                        // created by _tracklessAreaInsert where the track starts before this area).
                         SourceFileTrack physTrack = _context.SourceFile?.IndexFile?.Items?.FirstOrDefault(
                             t => t.ImageOffset <= scanArea.ImageOffset && t.ImageOffset + t.Size > scanArea.ImageOffset);
-                        if (physTrack != null && physTrack.PhysicalOffset != 0)
+                        if (physTrack != null)
                         {
-                            long physOffLba = ai.BlockSize > 0 ? physTrack.PhysicalOffset / ai.BlockSize : physTrack.PhysicalOffset;
-                            metadata.Set(AreaValueType.PhysicalOffset, physOffLba);
+                            // For trackless-insert areas the containing track starts at ImageOffset=0
+                            // with PhysicalOffset=0 (Track 01 relative LBA 0 = absolute LBA 150).
+                            // The area itself starts at a later sector within that track, so its
+                            // physical LBA = (area.ImageOffset - track.ImageOffset) / blockSize.
+                            // Storing this lets reconstruction regenerate the correct MSF bytes,
+                            // making the sectors Creatable:true and avoiding the need for a
+                            // SectorPaddingPack entirely.
+                            long physOffBytes = physTrack.PhysicalOffset + (scanArea.ImageOffset - physTrack.ImageOffset);
+                            long physOffLba = ai.BlockSize > 0 ? physOffBytes / ai.BlockSize : physOffBytes;
+                            if (physOffLba != 0)
+                                metadata.Set(AreaValueType.PhysicalOffset, physOffLba);
                         }
                     }
 
