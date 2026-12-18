@@ -264,7 +264,8 @@ namespace Nanook.NKit.Iso.Iso9660
                     // cases where a larger size is reported from a different filesystem view
                     // (e.g., Joliet vs ISO9660 size discrepancy due to CDXA sectors).
                     // The first-registered size is kept (original behavior).
-                    f.Links.InsertIfMissing(new FstLink(folder, name, fsType, size), out _);
+                    bool insertedLink = false;
+                    f.Links.InsertIfMissing(new FstLink(folder, name, fsType, size), out insertedLink);
                     // Add to parent's Files list to maintain VFS references across filesystem views.
                     if (f.Parent != null)
                         ((FstFolder)f.Parent).Files.Add(f);

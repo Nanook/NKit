@@ -148,7 +148,8 @@ namespace Nanook.NKit.Iso.Iso9660
                     // calls GetSize and reads the actual extent size from the buffer, exactly as
                     // processPathTable would.  The duplicate guard prevents double-registration
                     // when the path table is in the same section as the root dir (normal discs).
-                    if (rootLocation > 0)
+                    // UDF does not use a path table so the pre-registration is ISO9660/Joliet only.
+                    if (rootLocation > 0 && pvd.Type != FsType.Udf)
                     {
                         long rootFsOffset = Math.Max(((long)rootLocation * pvd.BlocksSize) - sessionBaseOffset, 0);
                         if (rootFsOffset > 0)
