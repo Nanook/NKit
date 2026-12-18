@@ -474,18 +474,23 @@ namespace Nanook.NKit
                 if (_dataStoreFormatter.AlreadyExists)
                 {
                     // The image was already in the set (same name + checksums) so FinalizeImage rolled
-                    // it back rather than storing a duplicate. Do NOT wire up the post-step verify - the
-                    // image no longer exists in the store, so verifying it would read a zero/absent image
-                    // (the historic "CRC 0" / stuck-row symptom). Flag it so the result reports AlreadyExists.
+                    // it back rather than storing a duplicate.  Flag it so the result reports AlreadyExists,
+                    // but still wire up the post-step verify below so the caller gets VerifySuccess confirming
+                    // the duplicate source matches the existing DataStore copy.
                     if (_context is NKitStepContext sc)
                         sc.ImageAlreadyExists = true;
                     _context.Log.Info(() => $"Image '{_context?.SourceFile?.Name}' already exists in the set - not added (rolled back).");
                 }
-                else
+
+                // Wire up the verify step for both the fresh-add and duplicate-rollback paths.
+                // For a fresh add this confirms the stored data round-trips correctly; for a
+                // duplicate rollback it confirms the existing DataStore copy matches what was
+                // just deduplicated - so the caller always gets a meaningful VerifySuccess /
+                // VerifyFailed rather than a null-srcParts VerifyFailed.
+                // Pass the original input filename (if available) so the DataStore proxy source
+                // can disambiguate images by contained files (e.g., tmd.x).
+                // Prefer the index file name (e.g., tmd.x) when available; otherwise fall back to the first image part name.
                 {
-                    // Pass the original input filename (if available) so the DataStore proxy
-                    // source can disambiguate images by contained files (e.g., tmd.x).
-                    // Prefer the index file name (e.g., tmd.x) when available; otherwise fall back to the first image part name.
                     string originalFile = _context?.SourceFile?.IndexFile?.NameOnly
                         ?? _context?.SourceFile?.ImageFiles?.FirstOrDefault()?.NameOnly;
                     (_context as NKitStepContext)?.SetNextVerifySourceFile(NKitTask.createDataStoreSourceFile(_dataStorePath, _dataStoreFormatter.ImageFileName, originalFile));
