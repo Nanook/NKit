@@ -137,6 +137,27 @@ namespace Nanook.NKit.Iso.Iso9660
                         if (f == null)
                             ctx.AddFile(pvd.RootFolder, $"__pathsOpt_BigEndian_{pvd.PvdTypeOptMPathTableOffset:X}", pvd.Type, pvd.PvdTypeOptMPathTableOffset, pvd.PvdPathTableSize, FsItemType.PathTable, true, FsBlockEndian.Big);
                     }
+
+                    // Pre-register the root directory extent in _ahead so the cursor processes it
+                    // while section 0 is still in the buffer.  Without this, processPathTable
+                    // (which runs when the path table section is fetched) is the only creator of
+                    // the root directory item.  If the path table is in a later section than the
+                    // directory tables, processPathTable runs too late: the cursor has already
+                    // passed the root directory and GetSize reads from the wrong buffer offset,
+                    // leaving FsSize unresolved (FFFFFFFFFFFFFFFF).  Using FsSize=-1 so Current()
+                    // calls GetSize and reads the actual extent size from the buffer, exactly as
+                    // processPathTable would.  The duplicate guard prevents double-registration
+                    // when the path table is in the same section as the root dir (normal discs).
+                    if (rootLocation > 0)
+                    {
+                        long rootFsOffset = Math.Max(((long)rootLocation * pvd.BlocksSize) - sessionBaseOffset, 0);
+                        if (rootFsOffset > 0)
+                        {
+                            ctx.Ahead.KeyIndex(rootFsOffset, out bool rootAlreadyQueued);
+                            if (!rootAlreadyQueued)
+                                ctx.AddFile(pvd.RootFolder, FstContext.DirExtentName(rootFsOffset), pvd.Type, rootFsOffset, -1, FsItemType.DirectoryEntry, true, FsBlockEndian.Both);
+                        }
+                    }
                 }
             }
             return pvd;
