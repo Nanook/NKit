@@ -1,12 +1,16 @@
 
 using Nanook.NKit;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace NKit.Tests.Full.Wiped
 {
+    // Area="Full"/Group="Wiped" are inherited from WipedImageTestsBase; only the per-System trait
+    // is emitted per generated class so tests can be filtered by console system too.
+    [Trait("System", "Ps3")]
     public partial class WipedImage_Ps3_Tests : WipedImageTestsBase
     {
         //Retail     / ISO       / 367MiB  / Regular, small Image
@@ -121,9 +125,9 @@ namespace NKit.Tests.Full.Wiped
             Assert.Null(r.InFileParts);
             Assert.NotNull(r.OutFileParts);
             Assert.Equal(1, r.OutFileParts.Length);
-            Assert.Equal(0x9825cL, r.OutFileParts[0].Size);
+            Assert.Equal(0x1d1ecdL, r.OutFileParts[0].Size);
             Assert.NotNull(r.OutFileParts[0].Checksums.ToString(true, true));
-            Assert.Equal("Crc32:16BABAEE", r.OutFileParts[0].Checksums.ToString(true, true));
+            Assert.Equal("Crc32:0EE8813E", r.OutFileParts[0].Checksums.ToString(true, true));
             Assert.NotNull(r.OutFileParts[0].FileName);
             Assert.Equal("Jr Qner - Syvegl Sha sbe Nyy (Rhebcr, Nhfgenyvn) (Ra,Se,Qr,Rf,Vg) [OYRF-56760] [A7FF7E66].ird~", r.OutFileParts[0].FileName);
             Assert.NotNull(r.ResultCrc);
@@ -172,11 +176,11 @@ namespace NKit.Tests.Full.Wiped
             Assert.Equal("00000000000000000000000000000000", t.Key.ToHexString());
             Assert.NotNull(t.StepFiles);
             Assert.Equal(1, t.StepFiles.Count);
-            Assert.Equal(0x9825cL, t.StepFiles[0].Size);
+            Assert.Equal(0x1d1ecdL, t.StepFiles[0].Size);
             Assert.False(t.StepFiles[0].IsIndex);
             Assert.True(t.StepFiles[0].IsImageName);
             Assert.NotNull(t.StepFiles[0].Checksums.ToString(true, true));
-            Assert.Equal("Crc32:16BABAEE", t.StepFiles[0].Checksums.ToString(true, true));
+            Assert.Equal("Crc32:0EE8813E", t.StepFiles[0].Checksums.ToString(true, true));
             Assert.NotNull(t.StepFiles[0].FileName);
             Assert.Equal("Jr Qner - Syvegl Sha sbe Nyy (Rhebcr, Nhfgenyvn) (Ra,Se,Qr,Rf,Vg) [OYRF-56760] [A7FF7E66].ird~", t.StepFiles[0].FileName);
 
@@ -248,7 +252,7 @@ namespace NKit.Tests.Full.Wiped
             Dictionary<FsType, int> t_ScanTypes0 = WipedImageTestsBase.GetIsoFsTypes(t.Scan.Areas[0]);
             Assert.Equal(4, t_ScanTypes0.Count);
             Assert.Equal(2, t_ScanTypes0[FsType.System]);
-            Assert.Equal(23670, t_ScanTypes0[FsType.Iso9660]);
+            Assert.Equal(23729, t_ScanTypes0[FsType.Iso9660]);
             Assert.Equal(23729, t_ScanTypes0[FsType.Joliet]);
             Assert.Equal(47463, t_ScanTypes0[FsType.Udf]);
             Assert.NotNull(t.Scan.Areas[1].AreaInfo.Properties["Session"].ToXmlValue());
@@ -294,7 +298,7 @@ namespace NKit.Tests.Full.Wiped
             Dictionary<FsType, int> t_ScanTypes1 = WipedImageTestsBase.GetIsoFsTypes(t.Scan.Areas[1]);
             Assert.Equal(4, t_ScanTypes1.Count);
             Assert.Equal(2, t_ScanTypes1[FsType.System]);
-            Assert.Equal(23670, t_ScanTypes1[FsType.Iso9660]);
+            Assert.Equal(23729, t_ScanTypes1[FsType.Iso9660]);
             Assert.Equal(23729, t_ScanTypes1[FsType.Joliet]);
             Assert.Equal(47463, t_ScanTypes1[FsType.Udf]);
             Assert.NotNull(t.Scan.Areas[2].AreaInfo.Properties["Session"].ToXmlValue());
@@ -340,7 +344,7 @@ namespace NKit.Tests.Full.Wiped
             Dictionary<FsType, int> t_ScanTypes2 = WipedImageTestsBase.GetIsoFsTypes(t.Scan.Areas[2]);
             Assert.Equal(4, t_ScanTypes2.Count);
             Assert.Equal(2, t_ScanTypes2[FsType.System]);
-            Assert.Equal(23670, t_ScanTypes2[FsType.Iso9660]);
+            Assert.Equal(23729, t_ScanTypes2[FsType.Iso9660]);
             Assert.Equal(23729, t_ScanTypes2[FsType.Joliet]);
             Assert.Equal(47463, t_ScanTypes2[FsType.Udf]);
 

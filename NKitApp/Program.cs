@@ -206,6 +206,12 @@ namespace Nanook.NKit.App
                     int skippedCount = 0;
                     int failedCount = 0;
 
+                    if (totalFiles == 0)
+                    {
+                        log.Info(() => "No input images found matching the specified path(s).");
+                        errorImages++;
+                    }
+
                     foreach (SourceFile file in images)
                     {
                         img++; // 1-based index; carried into the library so the Title line shows [X/Y]

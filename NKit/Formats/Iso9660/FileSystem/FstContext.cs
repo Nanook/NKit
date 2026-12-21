@@ -12,6 +12,7 @@ namespace Nanook.NKit.Iso.Iso9660
         private AreaInfo _areaInfo;
         private ImageHeader _header;
         private Dictionary<FsType, ImageHeaderPvd> _pvd;
+        private Dictionary<long, FstFolder> _dirFolders; // keyed by FsOffset; shared between processDirectory and processPathTable
         private RangeResult _rr;
         private IBuffer _curr;
         private byte[] _fsBuff;
@@ -41,12 +42,37 @@ namespace Nanook.NKit.Iso.Iso9660
             _ahead = new OrderedList<FstFile>(a => a.FsOffset, false);
             _missing = new OrderedList<FstFile>(a => a.FsOffset, false);
             _fidelityFiles = new FidelityFileList();
+            _dirFolders = new Dictionary<long, FstFolder>();
         }
 
         public RangeResult Match => _rr;
         public long AreaFsOffset => _areaInfo.FsOffset;
         public long BaseOffset => _areaInfo.BaseOffset;
         public int BlockFsSize => _areaInfo.BlockFsSize;
+
+        /// <summary>
+        /// Register the named <see cref="FstFolder"/> for the directory extent at
+        /// <paramref name="fsOffset"/>. Called by both <c>processDirectory</c> (when it creates
+        /// the folder early, before <c>processPathTable</c> runs) and by <c>processPathTable</c>
+        /// (normal case). The shared dictionary prevents duplicate <see cref="FstFolder"/>
+        /// objects in <c>parent.Folders</c> when both callers visit the same extent.
+        /// </summary>
+        internal void RegisterDirFolder(long fsOffset, FstFolder folder)
+        {
+            _dirFolders[fsOffset] = folder;
+        }
+
+        /// <summary>
+        /// Returns true and sets <paramref name="folder"/> when a named folder for the directory
+        /// extent at <paramref name="fsOffset"/> has already been registered.
+        /// </summary>
+        internal bool TryGetDirFolder(long fsOffset, out FstFolder folder)
+        {
+            return _dirFolders.TryGetValue(fsOffset, out folder);
+        }
+
+        /// <summary>Returns the canonical internal name for a directory extent item.</summary>
+        internal static string DirExtentName(long fsOffset) => $"__fst_{fsOffset:X}";
 
         public IFixData FixData { get; internal set; }
 
@@ -238,7 +264,8 @@ namespace Nanook.NKit.Iso.Iso9660
                     // cases where a larger size is reported from a different filesystem view
                     // (e.g., Joliet vs ISO9660 size discrepancy due to CDXA sectors).
                     // The first-registered size is kept (original behavior).
-                    f.Links.InsertIfMissing(new FstLink(folder, name, fsType, size), out _);
+                    bool insertedLink = false;
+                    f.Links.InsertIfMissing(new FstLink(folder, name, fsType, size), out insertedLink);
                     // Add to parent's Files list to maintain VFS references across filesystem views.
                     if (f.Parent != null)
                         ((FstFolder)f.Parent).Files.Add(f);

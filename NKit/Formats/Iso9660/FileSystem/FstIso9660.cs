@@ -66,11 +66,29 @@ namespace Nanook.NKit.Iso.Iso9660
 
                 int index = _ctx.Ahead.KeyIndex(ptr.ExtentOffset, out bool exists);
                 FstFile f;
-                if (exists) //Path table already processed for other endian
+                if (exists) //Path table already processed for other endian (or pre-registered entry)
                 {
                     f = _ctx.Ahead[index];
                     if (match.Endian != f.Endian)
                         f.Endian = FsBlockEndian.Both;
+                    // For the root directory entry (pos==0), always create or reuse the FstFolder
+                    // that the else branch would have created.  ImageHeaderPvd.cs pre-registers the
+                    // root dir extent in _ahead, so processPathTable hits aheadExists=true for pos==0
+                    // and would skip the folder creation, reducing VirtualFsTotalFoldersCount by 1.
+                    // _dirFolders prevents duplicate FstFolder objects when multiple path tables
+                    // (LE, BE, Joliet) all hit aheadExists=true for the same root extent.
+                    if (pos == 0 && dirTables.Count > ptr.ParentDirectoryNo - 1)
+                    {
+                        FstFolder rootFld;
+                        if (!_ctx.TryGetDirFolder(ptr.ExtentOffset, out rootFld))
+                        {
+                            rootFld = new FstFolder(pvd.GetNameString(ptr.DirectoryName, out bool isRomeo), pvd.Type, dirTables[ptr.ParentDirectoryNo - 1]);
+                            if (isRomeo)
+                                rootFld.Romeo = isRomeo;
+                            _ctx.RegisterDirFolder(ptr.ExtentOffset, rootFld);
+                        }
+                        // pos==0: NOT added to dirTables (same as else branch behaviour for root dir)
+                    }
                 }
                 else
                 {
@@ -81,7 +99,7 @@ namespace Nanook.NKit.Iso.Iso9660
                             fld.Romeo = isRomeo;
                         if (pos != 0) //root dir
                             dirTables.Add(fld);
-                        f = _ctx.AddFile(dirTables.Last(), $"__fst_{ptr.ExtentOffset:X}", fld.FsType, ptr.ExtentOffset, -1, FsItemType.DirectoryEntry, true, match.Endian);
+                        f = _ctx.AddFile(dirTables.Last(), FstContext.DirExtentName(ptr.ExtentOffset), fld.FsType, ptr.ExtentOffset, -1, FsItemType.DirectoryEntry, true, match.Endian);
                         if (f.FsOffset == 0)
                             _ctx.AddMissing(f);
                     }
@@ -161,7 +179,32 @@ namespace Nanook.NKit.Iso.Iso9660
                     // For all entries (files AND subdirectories), call AddFile to
                     // trigger the merge path which maintains VFS folder.Files references.
                     FstFolder fld = (FstFolder)match.Parent;
-                    f = _ctx.AddFile(fld, _ctx.Pvd[fld.FsType].GetNameString(fsEntry.Name, out bool isRomeo), fld.FsType, fsEntry.ExtentOffset, fsEntry.DataSize, FsItemType.File, false, match.Endian, out index, out existed);
+                    bool isDirectoryEntry = (fsEntry.Flags & FileFlags.Directory) != 0;
+                    string entryDisplayName = _ctx.Pvd[fld.FsType].GetNameString(fsEntry.Name, out bool isRomeo);
+                    // For unencrypted areas, pre-register subdirectory extents in _ahead so the
+                    // cursor processes them while section 0 is still in the buffer.  Without this,
+                    // processPathTable (run when the path table section is fetched) is the only
+                    // creator of these items.  If the path table sits in a later section the cursor
+                    // has already passed the directory tables, so their FsSize is never resolved
+                    // (FFFFFFFFFFFFFFFF in the scan).
+                    // Only queue entries not yet in _files -- if processPathTable already ran
+                    // (normal disc: path table before root dir), the entry is already there and the
+                    // original merge path handles it unchanged.
+                    bool queueDirEntry = isDirectoryEntry;
+                    FsItemType entryType = FsItemType.File;
+                    string entryName = entryDisplayName;
+                    if (queueDirEntry)
+                    {
+                        _ctx.Index(fsEntry.ExtentOffset, out bool alreadyInFiles);
+                        if (alreadyInFiles)
+                            queueDirEntry = false; // processPathTable already created this; use original merge path
+                        else
+                        {
+                            entryType = FsItemType.DirectoryEntry;
+                            entryName = FstContext.DirExtentName(fsEntry.ExtentOffset);
+                        }
+                    }
+                    f = _ctx.AddFile(fld, entryName, fld.FsType, fsEntry.ExtentOffset, fsEntry.DataSize, entryType, queueDirEntry, match.Endian, out index, out existed);
 
                     if ((fsEntry.Flags & FileFlags.Directory) != 0)
                     {

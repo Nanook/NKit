@@ -252,10 +252,7 @@ namespace Nanook.NKit.Vfs
                         allowRealFolderFormat: settings.TaskType == TaskType.Convert);
 
                 if (images.Count == 0)
-                {
-                    Console.WriteLine("No valid images were found.");
-                    return;
-                }
+                    throw new HandledException("No input images found matching the specified path(s).");
 
                 Console.WriteLine();
                 Console.WriteLine($"Images queued: {images.Count:N0}");
@@ -1175,10 +1172,7 @@ namespace Nanook.NKit.Vfs
                     .ToList();
 
                 if (images.Count == 0)
-                {
-                    Console.WriteLine("No valid images were found.");
-                    return;
-                }
+                    throw new HandledException("No input images found matching the specified path(s).");
 
                 Console.WriteLine();
                 Console.WriteLine($"Images queued: {images.Count:N0}");

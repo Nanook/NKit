@@ -188,7 +188,7 @@ namespace NKit.Tests.Full.Wiped
             Assert.Equal(0x4865225cU, t.Scan.Crc);
             Assert.Equal(0x4865225cU, t.Scan.CrcDecrypted);
             Assert.Equal(0x1eb6d0000L, t.Scan.Size);
-            Assert.Equal(71, t.Scan.VirtualFsTotalFileCount);
+            Assert.Equal(72, t.Scan.VirtualFsTotalFileCount);
             Assert.Equal(4, t.Scan.VirtualFsTotalFoldersCount);
             Assert.NotNull(t.Scan.Properties["System"].ToXmlValue());
             Assert.Equal("PS2", t.Scan.Properties["System"].ToXmlValue());
