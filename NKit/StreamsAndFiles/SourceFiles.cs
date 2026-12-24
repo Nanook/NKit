@@ -17,6 +17,14 @@ namespace Nanook.NKit
 
     public static class SourceFiles
     {
+        // ── CD image format extensions ────────────────────────────────────────────
+        // Centralised constants used by SourceFiles arrays, SourceFile.Initialised(),
+        // and the CD container classes (CcdAsIso, CdiAsIso).  Add MDS/TOC here when
+        // their containers are implemented.
+        internal const string ExtCcd = ".ccd";   // CCD/IMG/SUB entry-point (CloneCD)
+        internal const string ExtCdi = ".cdi";   // DiscJuggler single-file CDI image
+        internal const string ExtSub = ".sub";   // CCD/MDS subchannel companion (96 bytes/sector)
+
         internal readonly static string[] _NonDataKnownExts;
         private readonly static string[] _ImgExts;
         private readonly static string[] _ArcExts;
@@ -50,12 +58,13 @@ namespace Nanook.NKit
         {
             //Name parsing with group comments - used by FileItem.Populate
 
-            _NonDataKnownExts = new[] { ".cue", ".gdi", ".tmd", ".cert", ".tik", ".h3", ".cetk" };
+            _NonDataKnownExts = new[] { ".cue", ".gdi", ".tmd", ".cert", ".tik", ".h3", ".cetk", ExtSub };
 
-            //[Group 3] index extensions
-            _IdxExts = new[] { ".cue", ".gdi", ".tmd" };       //ccd, mds, wiiu tmd
+            //[Group 3] index extensions (CCD goes here: companion .img is implicit from base name,
+            //so consolidateIndexFiles links it via the placeholder SourceFileTrack in IndexFile.Parse)
+            _IdxExts = new[] { ".cue", ".gdi", ".tmd", ExtCcd };       //mds, wiiu tmd
             //[Group 4] image extensions
-            _ImgExts = new[] { ".nkit.iso", ".nkit.gcz", ".iso.dec", ".dec.iso", ".iso", ".xiso", ".360", ".bin", ".raw", ".ciso", ".wbfs", ".gcz", ".gcm", ".wia", ".rvz", ".wud", ".wux", ".wua", ".cso", ".zso", ".dax", ".jso", ".chd", ".app", ".tik", ".cert", ".h3", ".cetk", "." + NKitTask.ScanExt }; //mdf, sub, ordered for regex matching
+            _ImgExts = new[] { ".nkit.iso", ".nkit.gcz", ".iso.dec", ".dec.iso", ".iso", ".xiso", ".360", ".bin", ".raw", ".ciso", ".wbfs", ".gcz", ".gcm", ".wia", ".rvz", ".wud", ".wux", ".wua", ".cso", ".zso", ".dax", ".jso", ".chd", ExtCdi, ".app", ".tik", ".cert", ".h3", ".cetk", "." + NKitTask.ScanExt }; //mdf ordered for regex matching
             //[Group 5] is split
             string isSplitImage = @"(\.[0-9]{3,})?";           //is split image
             //multipart archives (may or may not include part 1) - aligns to SourceSplitType

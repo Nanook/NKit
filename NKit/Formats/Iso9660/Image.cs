@@ -64,10 +64,12 @@ namespace Nanook.NKit.Iso.Iso9660
                 _areas.AddRange(_chdMetaData.Tracks.Select(a => new ImageArea(a.ImageOffset, a.TrackType == IndexTrackType.Audio ? AreaType.Audio : AreaType.FileSystem)));
             else
             {
-                if (_file.IndexFile == null)
-                    _areas.Add(new ImageArea(0, AreaType.FileSystem));
+                // Fall back to container-supplied track list (CcdAsIso, CdiAsIso) then to IndexFile.
+                SourceFileTrack[] containerTracks = input.Tracks ?? _context.SourceFile.IndexFile?.Items;
+                if (containerTracks != null && containerTracks.Length > 0)
+                    _areas.AddRange(containerTracks.Select(a => new ImageArea(a.ImageOffset, a.BasicType == IndexTrackBasicType.Audio ? AreaType.Audio : AreaType.FileSystem)));
                 else
-                    _areas.AddRange(_file.IndexFile.Items.Select(a => new ImageArea(a.ImageOffset, a.BasicType == IndexTrackBasicType.Audio ? AreaType.Audio : AreaType.FileSystem)));
+                    _areas.Add(new ImageArea(0, AreaType.FileSystem));
             }
             _areas.Add(new ImageArea(this.Size, AreaType.None));
 
@@ -128,7 +130,7 @@ namespace Nanook.NKit.Iso.Iso9660
             _info.SystemType = this.SystemType;
             _header = new ImageHeader(header, _area);
             _info.MediaType = _chdMetaData?.MediaType ?? MediaType.Unknown;
-            _info.Tracks = _chdMetaData?.Tracks?.ToArray() ?? _context.SourceFile.IndexFile?.Items; //always null when not chd
+            _info.Tracks = _chdMetaData?.Tracks?.ToArray() ?? input.Tracks ?? _context.SourceFile.IndexFile?.Items; //always null when not chd/ccd/cdi
             _context.Header = _header;
             _context.ImageInfo = _info;
 
@@ -146,17 +148,10 @@ namespace Nanook.NKit.Iso.Iso9660
             SourceFileTrack trk = tracks?.Skip(1).FirstOrDefault(a => a.BasicType == IndexTrackBasicType.Mode1 || a.BasicType == IndexTrackBasicType.Mode2);
             if (trk != null)
             {
-                if (file.IndexFile != null)
-                {
-                    using (Stream fl = file.OpenFilePart(file.ImageFiles[trk.TrackIndex - 1]))
-                    {
-                        byte[] tmp = fl.ReadBytes(trk.BlockSize);
-                        int blockFsOffset = trk.BasicType == IndexTrackBasicType.Mode1 ? 0x10 : ((trk.BasicType == IndexTrackBasicType.Mode2 || trk.BasicType == IndexTrackBasicType.Cdi) ? 0x18 : 0);
-
-                        return tmp.ReadString(blockFsOffset, 0xf) == idMatch;
-                    }
-                }
-                else if (reader.Seekable) //chd
+                // Prefer the seekable (CHD) path: even when IndexFile is populated from embedded
+                // NKit metadata the ImageFiles array only contains the CHD — not individual BINs —
+                // so using ImageFiles[trackIndex-1] would be out of bounds for track 2+.
+                if (reader.Seekable)
                 {
                     long pos = reader.Position;
                     reader.Position = trk.BlockIdx * trk.BlockSize;
@@ -165,6 +160,16 @@ namespace Nanook.NKit.Iso.Iso9660
                     int blockFsOffset = trk.BasicType == IndexTrackBasicType.Mode1 ? 0x10 : ((trk.BasicType == IndexTrackBasicType.Mode2 || trk.BasicType == IndexTrackBasicType.Cdi) ? 0x18 : 0);
                     reader.Position = pos;
                     return tmp.ReadString(blockFsOffset, 0xf) == idMatch;
+                }
+                else if (file.IndexFile != null && (file.ImageFiles?.Length ?? 0) > trk.TrackIndex - 1)
+                {
+                    using (Stream fl = file.OpenFilePart(file.ImageFiles[trk.TrackIndex - 1]))
+                    {
+                        byte[] tmp = fl.ReadBytes(trk.BlockSize);
+                        int blockFsOffset = trk.BasicType == IndexTrackBasicType.Mode1 ? 0x10 : ((trk.BasicType == IndexTrackBasicType.Mode2 || trk.BasicType == IndexTrackBasicType.Cdi) ? 0x18 : 0);
+
+                        return tmp.ReadString(blockFsOffset, 0xf) == idMatch;
+                    }
                 }
             }
             return false;
@@ -208,7 +213,11 @@ namespace Nanook.NKit.Iso.Iso9660
             }
 
             _info.SourceAreas = _areas.ToArray(); //read only copy for Output Task to use safely
-            _info.IsFolderIndex = _chdMetaData?.IsFolderIndex ?? (_context.SourceFile.IndexFile != null && _info.SourceAreas.Length > 1);
+            _info.IsFolderIndex = _chdMetaData?.IsFolderIndex ??
+                ((_context.SourceFile.IndexFile != null
+                    || (_iso.Tracks?.Length ?? 0) > 1
+                    || (_iso.Tracks != null && _iso.Tracks.Any(t => t.BlockSize != 0x800)))
+                 && _info.SourceAreas.Length > 1);
 
             // [In] Detail: reader identity + resolved geometry (once per image).
             ILogScope inScope = _context.Log?.ScopeFor(Nanook.NKit.LogScopes.In);

@@ -41,9 +41,22 @@ namespace Nanook.NKit
                          IsoDecAsIso.Create(header) ??
                          GczAsIso.Create(header) ??
                          ChdAsIso.Create(header, context.SourceFile.Name, true) ??
+                         CcdAsIso.Create(header, context.SourceFile) ??
+                         CdiAsIso.Create(header, sourceImagePath(context.SourceFile)) ??
                          DefaultAsIso.Create(header, context.SourceFile.IndexFile?.FileType ?? IndexFileType.None);
 
             return iso;
+        }
+
+        // Returns the full filesystem path for a source image file. SourceFile.Name is a
+        // display name without path or extension (e.g. "rock paintings (usa)"). Containers
+        // that locate companion files (CcdAsIso → .img, MdsAsIso → .mdf) need the real
+        // path, reconstructed from BasePath + ImageFiles[0].FileName.
+        private static string sourceImagePath(SourceFile sf)
+        {
+            if ((sf.ImageFiles?.Length ?? 0) > 0)
+                return Path.Combine(sf.BasePath, sf.ImageFiles[0].FileName);
+            return sf.Name;
         }
 
         // Container detection chain used by Open (the production read path). The order is the
@@ -70,6 +83,8 @@ namespace Nanook.NKit
                    GczAsIso.Create(id) ??
                    DataStoreAsIso.Create(id, _context) ??
                    ChdAsIso.Create(id, _context.SourceFile.Name, canUseCustomChkSum) ??
+                   CcdAsIso.Create(id, _context.SourceFile) ??
+                   CdiAsIso.Create(id, sourceImagePath(_context.SourceFile)) ??
                    DefaultAsIso.Create(id, _context.SourceFile.IndexFile?.FileType ?? IndexFileType.None);
         }
 
@@ -131,21 +146,54 @@ namespace Nanook.NKit
                     ? ""
                     : _context.SourceFile.ImageFiles[0].Extension.ToLower(); //last resort
 
+                // ── System detection: four layers, first match wins ───────────────────────────
+                //
+                // Layer 1 — container type (always definitive, no disc data needed)
+                //   NKitAsIso   : knows its own system from the NKit header flags.
+                //   Ps3Jb       : SFB format is exclusively PS3.
+                //   TmdApp      : WiiU eShop CDN layout, identified by container type.
+                //   WiiU header : WiiU magic word at a fixed disc offset.
+                //
                 if (_iso is NKitAsIso nkitSys && (nkitSys.IsWii || nkitSys.IsGameCube))
                     detectedSystem = nkitSys.IsWii ? SystemType.Wii : SystemType.GameCube;
                 else if (_iso.Format == ContainerType.Ps3Jb)
                     detectedSystem = SystemType.PS3;
                 else if (temp.Length >= 4 && temp.ReadUInt32B(0x1c) == 0xc2339f3d)
+                    // Layer 2 — disc magic bytes (raw bytes from the decoded stream)
+                    //   GameCube : uint32B @0x1C == 0xC2339F3D
+                    //   Wii      : uint32B @0x18 == 0x5D1C9EA3
+                    //   WiiU     : uint32B @WiiUConsts.HeaderIdOffset == WiiUConsts.HeaderId
+                    //   GC-date  : v1.1 fallback for discs without magic (title + apploader date)
                     detectedSystem = SystemType.GameCube;
                 else if (temp.Length >= 4 && temp.ReadUInt32B(0x18) == 0x5d1c9ea3)
                     detectedSystem = SystemType.Wii;
                 else if (_iso.Format == ContainerType.TmdApp || _iso is TmdAppAsIso || (temp.Length >= Nintendo.WiiU.WiiUConsts.HeaderIdOffset + 4 && temp.ReadUInt32B(Nintendo.WiiU.WiiUConsts.HeaderIdOffset) == Nintendo.WiiU.WiiUConsts.HeaderId))
                     detectedSystem = SystemType.WiiU;
-                else if (temp.Length >= Nintendo.WiiGc.WiiConsts.AppLoaderOffset + 0x0a && temp.ReadUInt32B(0x0) != 0 && temp.ReadUInt32B(0x20) != 0 && Regex.IsMatch(temp.ReadString(Nintendo.WiiGc.WiiConsts.AppLoaderOffset, 0x0a), @"[0-9]{4}(/[0-9]{2}){2}$")) //No wii or gc magic, but has a title - v1.1 BugFix for GC demo/non-standard discs without magic bytes
-                    detectedSystem = SystemType.GameCube;
+                else if (temp.Length >= Nintendo.WiiGc.WiiConsts.AppLoaderOffset + 0x0a && temp.ReadUInt32B(0x0) != 0 && temp.ReadUInt32B(0x20) != 0 && Regex.IsMatch(temp.ReadString(Nintendo.WiiGc.WiiConsts.AppLoaderOffset, 0x0a), @"[0-9]{4}(/[0-9]{2}){2}$"))
+                    detectedSystem = SystemType.GameCube; // v1.1 BugFix: GC demo/non-standard discs without magic bytes
 
+                // Layer 3 — NKit header signals (available after Construct, before disc read)
+                //   AES key present → PS3.  NKit only embeds a key for PS3 sources.  This covers
+                //   containers (CHD, CSO, ZSO) that store decrypted PS3 data: their byte stream
+                //   does not include the outer disc header, so the "PlayStation3" @0x800 signature
+                //   that Iso9660.Image checks is absent.  The key is the reliable distinguisher.
+                //   To add detection for a new system here: check _iso.NKitHeader for a flag or
+                //   field that only that system sets (e.g. a different HeaderKeyType or a flag bit).
+                if (detectedSystem == SystemType.NotSet && _iso.NKitHeader?.KeyType == HeaderKeyType.Aes)
+                    detectedSystem = SystemType.PS3;
+
+                // Layer 4 — user / config override (--system flag or per-system config)
+                //   Falls back to whatever the caller supplied as the context system type.
+                //   Applies when all automatic checks above produced NotSet (e.g. unknown format,
+                //   or the user forced a specific system for a file without system-specific magic).
                 if (detectedSystem == SystemType.NotSet && _context.SystemType != SystemType.NotSet)
                     detectedSystem = _context.SystemType;
+                // ─────────────────────────────────────────────────────────────────────────────
+                // After this point detectedSystem is either set or NotSet.  When NotSet the source
+                // falls through to Iso9660.Image, which performs a deeper in-band disc-signature
+                // check (PS1/PS2/PS3/PSP/Saturn/SegaCD/CDi/PCEngine/Dreamcast) using the first
+                // 0x8000 bytes of the decoded stream.  For ISO-family formats that NKit produced
+                // (where the outer disc header IS in the stream) this is always reliable.
 
                 // Detail: the detected system.
                 if (inputScope != null && inputScope.IsEnabled(LogLevel.Detail))
@@ -170,8 +218,7 @@ namespace Nanook.NKit
                 // and target size via its Create() (same convention as the other AsIso containers),
                 // returning null when it does not apply. PS3/XBox Fix decorators can slot into this
                 // chain the same way later without changing NKitInput.
-                IAsIso fixWrapped = Container.GcFixAsIso.Create(_iso, detectedSystem, _context)
-                                 ?? Container.WiiFixAsIso.Create(_iso, detectedSystem, _context)
+                IAsIso fixWrapped = Container.GcFixAsIso.Create(_iso, detectedSystem, _context)                                 ?? Container.WiiFixAsIso.Create(_iso, detectedSystem, _context)
                                  ?? Container.Ps3FixAsIso.Create(_iso, detectedSystem, _context);
                 if (fixWrapped != null)
                 {
@@ -209,7 +256,7 @@ namespace Nanook.NKit
                     // the encrypted regions in the parallel stage (like Wii), which is faster than
                     // the old serial ImagePs3IrdFix full-IImage that this replaced.
                     Image = new Iso.Iso9660.Image(_context, _iso, _isoStream, SystemType.PS3);
-                else if ((detectedSystem = Microsoft.XBox.Image.IsXBox(_context, _iso, _isoStream, defaultSystem)) != SystemType.NotSet)
+                else if (detectedSystem == SystemType.NotSet && (detectedSystem = Microsoft.XBox.Image.IsXBox(_context, _iso, _isoStream, defaultSystem)) != SystemType.NotSet)
                 {
                     Image = new Microsoft.XBox.Image(_context, _iso, _isoStream, defaultSystem);
                     //detectedSystem = Image.SystemType;
@@ -217,7 +264,14 @@ namespace Nanook.NKit
 
                 else
                 {
-                    Image = new Iso.Iso9660.Image(_context, _iso, _isoStream, defaultSystem);
+                    // When Layer 3 (NKit header signals) has already identified the system, pass it
+                    // as inPathSystem so Iso9660.Image uses it as the fall-through default when its
+                    // own disc-signature check cannot find a match (e.g. PS3 CHD: outer disc header
+                    // is absent from the data stream so "PlayStation3" @0x800 is never found).
+                    // For all other sources detectedSystem is still NotSet here, so defaultSystem
+                    // (the caller-supplied config value) is used exactly as before.
+                    SystemType isoDefault = detectedSystem != SystemType.NotSet ? detectedSystem : defaultSystem;
+                    Image = new Iso.Iso9660.Image(_context, _iso, _isoStream, isoDefault);
                     detectedSystem = Image.SystemType;
                     if (filterSystem != SystemType.NotSet && filterSystem != detectedSystem) //check iso9660, once we've had a look
                         return false; //not to be processed

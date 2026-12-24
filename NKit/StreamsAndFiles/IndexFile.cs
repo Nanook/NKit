@@ -19,7 +19,7 @@ using System.Text.RegularExpressions;
 /// </summary>
 namespace Nanook.NKit
 {
-    public enum IndexFileType { None, Cue, Gdi, TmdApp }
+    public enum IndexFileType { None, Cue, Gdi, TmdApp, Ccd }
     public enum IndexFileFormat { Unknown, Binary, Wave, Mp3, Aiff }
     public enum IndexTrackBasicType { Unknown, Audio, Mode1, Mode2, Cdi }
     public enum IndexTrackType { Unknown, Audio, Mode1, Mode1Raw, Mode2, Mode2Form1, Mode2Form2, Mode2FormMix, Mode2Raw }
@@ -131,6 +131,39 @@ namespace Nanook.NKit
 
                 if (items.Count != 0)
                     return new IndexFile(path, fileName, extension, postFix, 0, content.Length, Nanook.NKit.Crc.Compute(content), isTemp, isArchived, content) { FileType = IndexFileType.TmdApp, Items = items.ToArray(), Additional = addFiles };
+            }
+            else if (string.Equals(extension, SourceFiles.ExtCcd, StringComparison.OrdinalIgnoreCase))
+            {
+                // CCD index file: the companion .img file is always the same base name.
+                // Create one placeholder SourceFileTrack so consolidateIndexFiles() finds
+                // and links game.img into SourceFile.ImageFiles.  Actual track detail is
+                // left for CcdAsIso.Construct(), which re-parses the CCD text from
+                // IndexFile.Data.
+                string imgFileName = SourceFiles.ChangeExtension(fileName, "img");
+                entry = new SourceFileTrack
+                {
+                    TrackIndex = 1,
+                    FileName = imgFileName,
+                    BlockSize = 2352,
+                    BasicType = IndexTrackBasicType.Audio,  // updated by CcdAsIso on parse
+                    TrackType = IndexTrackType.Audio,
+                    FileFormat = IndexFileFormat.Binary,
+                    LogicalOffset = 0,
+                    ImageOffset = 0
+                };
+                items.Add(entry);
+
+                // .sub companion — optional; added as Additional so it isn't streamed
+                // as part of the main image data.
+                FileItem subItem = folderFiles.FirstOrDefault(a =>
+                    string.Equals(a.FileName, SourceFiles.ChangeExtension(fileName, "sub"), StringComparison.OrdinalIgnoreCase));
+                if (subItem != null)
+                    addFiles.Add(subItem);
+
+                if (items.Count != 0)
+                    return new IndexFile(path, fileName, extension, postFix, 0, content.Length,
+                        Nanook.NKit.Crc.Compute(content), isTemp, isArchived, content)
+                        { FileType = IndexFileType.Ccd, Items = items.ToArray(), Additional = addFiles };
             }
             else //assume cue
             {

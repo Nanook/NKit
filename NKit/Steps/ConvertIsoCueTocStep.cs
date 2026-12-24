@@ -28,6 +28,7 @@ namespace Nanook.NKit
         //private int _align;
         private bool _multiTrackSplit;
         private bool _pastLastTrack; // set once we exhaust all declared track boundaries
+        private bool _firstPartOpened; // set on the first Process() call; opens the first track's part
 
         internal override bool ContractReqPatch => false;
         internal override bool ContractReqChk => false;
@@ -111,6 +112,25 @@ namespace Nanook.NKit
 
             _multiTrackSplit = _split && (_tracks?.Length ?? 0) > 1;
 
+            // Compute track sizes from adjacent ImageOffset values when not already set.
+            // CUE source tracks (IndexFile.Parse) have ImageOffset set from INDEX positions
+            // but Size=0.  With Size=0 the split condition in writeData fires immediately
+            // (t.Size == OutStream.Position == 0 on every new part), cascading through all
+            // tracks before any data is written and producing wrong output files.
+            if (_tracks != null && _tracks.Length > 1 && _tracks.Any(t => t.Size == 0))
+            {
+                for (int i = 0; i < _tracks.Length - 1; i++)
+                {
+                    if (_tracks[i].Size == 0)
+                        _tracks[i].Size = _tracks[i + 1].ImageOffset - _tracks[i].ImageOffset;
+                }
+                if (_tracks[_tracks.Length - 1].Size == 0)
+                    _tracks[_tracks.Length - 1].Size = _size - _tracks[_tracks.Length - 1].ImageOffset;
+            }
+
+            _firstPartOpened = false;
+            _pastLastTrack = false;
+
             int pad = _tracks.Length.ToString().Length;
             for (int i = 1; i <= _tracks.Length; i++)
             {
@@ -132,8 +152,16 @@ namespace Nanook.NKit
         {
             base.Process(section);
 
-            if (section.ImageOffset == 0)
+            // Open the first output file on the very first section, regardless of ImageOffset.
+            // The old condition (section.ImageOffset == 0) never fires for audio-only CDs
+            // where NKit's pipeline delivers sections starting at the first track's ImageOffset
+            // (e.g. 77,616 bytes = 33 × 2352 for a CUE disc with pre-leadin), causing the split
+            // cascade to fire immediately and all tracks to be misrouted.
+            if (!this._firstPartOpened)
+            {
+                this._firstPartOpened = true;
                 this.OutStream.NewPart(Path.GetFileNameWithoutExtension(_tracks[0].FileName), Path.GetExtension(_tracks[0].FileName), true);
+            }
             writeData(section.Encrypted, 0, (int)section.Size); //decrypted if no encryption
         }
 

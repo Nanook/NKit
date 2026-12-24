@@ -33,5 +33,12 @@ namespace Nanook.NKit
         /// null so decoders opt in by overriding.
         /// </summary>
         string FormatSummary => null;
+
+        /// <summary>
+        /// Track layout for multi-track CD image containers (CCD, CDI, TOC, MDS).
+        /// Null for single-track or non-CD containers.  Consumed by <c>Iso9660.Image</c> to build
+        /// per-track areas and to populate <c>IImageInfo.Tracks</c> for the convert/expand steps.
+        /// </summary>
+        SourceFileTrack[] Tracks => null;
     }
 }

@@ -10,7 +10,7 @@ namespace Nanook.NKit
 {
     public enum SourceFileResult { Valid, NoData, IndexOnly, BinRawNoIndex, MissingFile, ArchiveReadError, ArchiveEmpty, ArchiveInArchive, NeedsSeekInArchive }
     public enum SourceArchiveType { None, Zip, Rar, SevenZip, Gzip, DataStore }
-    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo }
+    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, Ccd, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo }
 
     /// <summary>
     /// Supports Multiple file archives and split (.001 .002 / wbfs wbf1 etc) files. Split files in archives is not supported. Archives within archives is not supported
@@ -143,6 +143,8 @@ namespace Nanook.NKit
             {
                 if (this.IndexFile.FileType == IndexFileType.Gdi)
                     this.ImageType = SourceImageType.Gdi;
+                else if (this.IndexFile.FileType == IndexFileType.Ccd)
+                    this.ImageType = SourceImageType.Ccd;
                 else
                 {
                     IndexTrackBasicType[] modes = this.IndexFile.Items.Select(a => a.BasicType).Distinct().ToArray();
@@ -176,8 +178,10 @@ namespace Nanook.NKit
                                  (ext == ".wua" ? SourceImageType.Wua :
                                  (ext == ".dec.iso" ? SourceImageType.DecIso :
                                  (ext == ".chd" ? SourceImageType.Chd :
+                                 (ext == SourceFiles.ExtCcd ? SourceImageType.Ccd :
+                                 (ext == SourceFiles.ExtCdi ? SourceImageType.Cdi :
                                  (ext == ".sfb" ? SourceImageType.Sfb :
-                                                  SourceImageType.Iso)))))))))))))));
+                                                  SourceImageType.Iso)))))))))))))))));
             }
 
             if (this.ArchiveFiles != null && this.ArchiveFiles.Length != 0)
@@ -336,7 +340,15 @@ namespace Nanook.NKit
                 if (fi != null)
                 {
                     long off;
-                    if (last != null && curr.OffsetIndexes?.Count != 0 && (off = curr.OffsetIndexes[0]) != 0)
+                    // For single-BIN CUEs: OffsetIndexes[0] is the absolute byte position in the
+                    // shared BIN file. The split formula needs the RELATIVE offset from the
+                    // previous track's start, so subtract the last track's absolute offset.
+                    // For multi-BIN CUEs: OffsetIndexes[0] is relative to that track's own file
+                    // (usually 0), so the subtraction is 0 − 0 = 0 and the else branch fires as
+                    // before, giving curr.Size = fi.Size (the whole track file). This is correct
+                    // for multi-BIN CUE+BIN sets where each track has its own binary file.
+                    long lastAbsOff = (last?.OffsetIndexes?.Count > 0) ? last.OffsetIndexes[0] : 0;
+                    if (last != null && curr.OffsetIndexes?.Count != 0 && (off = curr.OffsetIndexes[0] - lastAbsOff) != 0)
                     {
                         curr.Size = last.Size - off; //split the size
                         last.Size -= curr.Size; //recalc
