@@ -83,9 +83,15 @@ namespace Nanook.NKit.Chd
 
         public int flush()
         {
-            while (bits >= 8)
+            // Write any remaining bits (zero-padded to nearest byte) and return total bytes written.
+            // The old implementation incorrectly decremented doffset instead of writing+incrementing,
+            // causing the bitstream to be truncated by the number of pending bytes.
+            while (bits > 0)
             {
-                doffset--;
+                if (doffset < dlength)
+                    readBuffer[doffset] = (byte)(buffer >> 24);
+                doffset++;
+                buffer <<= 8;
                 bits -= 8;
             }
             bits = 0;

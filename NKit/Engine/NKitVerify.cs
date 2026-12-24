@@ -60,6 +60,26 @@ namespace Nanook.NKit
                         + $" srcHashes [{describeChecksums(parts)}]"
                         + $" datMatch {(si.DatMatch != null ? "y" : "n")}");
 
+                // For InChecksums on a Verify step that follows a convert step (e.g. Convert-Image-Chd
+                // → Verify-Image), SrcParts is populated from the ORIGINAL source image's checksums.
+                // Plain ISO sources carry no embedded checksums, so SrcParts has no hash types at
+                // Initialise() time and RequiredChecksums would derive []. If a preceding step in the
+                // chain has ReqChk=true it will embed Md5+Sha1+XxHash+Crc32 in an NKit header; that
+                // means the compare types will be Md5+Crc32 at runtime. Pre-populate VerifyChecksums
+                // so the header log and step result display the correct types.
+                if (si.VerifyMethod == VerifyMethod.InChecksums && (parts == null || parts.GetHashType(true, out _) == null))
+                {
+                    IStepInfo precedingReqChk = find(stepInfos, si, a => a.ReqChk);
+                    if (precedingReqChk != null)
+                    {
+                        si.VerifyChecksums = new[] { ChecksumType.Md5, ChecksumType.Crc32 };
+                        this.VerifyType = $"InChecksums [Md5+Crc32]";
+                        if (vlog != null)
+                            vLog(vlog, si.Name, $"init: InChecksums - no src checksums, preceding ReqChk step '{precedingReqChk.Name}' found -> defaulted to [Md5+Crc32]");
+                        return;
+                    }
+                }
+
                 si.VerifyChecksums = RequiredChecksums(hasDats, parts, si, out string chkString, vlog);
 
                 this.VerifyType = chkString;
@@ -323,8 +343,8 @@ namespace Nanook.NKit
                         if ((lastProcessed.MatchedDatItem?.Length ?? 0) > 1)
                             postfix += $" [{lastProcessed.MatchedDatItem.Bins.Length} parts]";
                     }
-                    lastProcessed.ResultCrc = lastProcessed.Scan.Crc;
-                    lastProcessed.ResultSize = lastProcessed.Scan.Size;
+                    lastProcessed.ResultCrc = parts != null ? sumCrc(parts) : lastProcessed.Scan?.Crc ?? 0;
+                    lastProcessed.ResultSize = parts != null ? parts.Sum(a => a.Size) : lastProcessed.Scan?.Size ?? 0;
                 }
                 vr = lastProcessed.MatchedDatItem != null ? VerifyResult.VerifySuccess : VerifyResult.VerifyFailed;
             }

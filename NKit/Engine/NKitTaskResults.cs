@@ -83,7 +83,10 @@ namespace Nanook.NKit
                 Duration.ToString(),
                 Size.ToString(),
                 CRC.ToString("X8"),
-                DecryptedCrc.ToString("X8"),
+                // SupportsEncryption=true with DecryptedCrc==0: source had no actual encryption
+                // (e.g. dec.iso without a key) — output "" to distinguish from non-encryption
+                // systems (GC, Xbox…) which also have DecryptedCrc==0 but output "00000000".
+                (SupportsEncryption && DecryptedCrc == 0) ? "" : DecryptedCrc.ToString("X8"),
                 VerifyChecksum ?? "",
                 VerifyType, //scan compare / sourcecrc compare etc
                 VerifyResult.ToString(),
@@ -238,7 +241,20 @@ namespace Nanook.NKit
                 r.OutKeyFilePath = resultFiles?.KeyFileName;
                 r.DateStamp = DateTime.Now;
                 r.Duration = (int)(DateTime.Now - started).TotalSeconds;
-                r.DecryptedCrc = r.SupportsEncryption && r.Scan != null ? r.Scan.CrcDecrypted : 0; //only set CrcDecrypted when encryption is supported. Else Crc is the main CRC (there is no DecryptedCrc)
+                // Only set DecryptedCrc when the source actually had encryption: either the source
+                // bytes were encrypted on the disc (HasEncryption) or a key was used to process them.
+                // For PS3 dec.iso without a key: HasEncryption=false and Key=null — the PS3 processor
+                // still computes a CrcDecrypted that differs from the main CRC, but it carries no useful
+                // information (there is no "encrypted form"). Surfacing it as DecryptedCrc would be misleading.
+                // ToArray() outputs "" when SupportsEncryption=true and DecryptedCrc=0 (vs "00000000" for
+                // non-encryption systems like GC/Xbox where SupportsEncryption=false).
+                if (r.SupportsEncryption && r.Scan != null)
+                {
+                    bool sourceHadActualEncryption = r.HasEncryption || r.Key != null;
+                    if (sourceHadActualEncryption)
+                        r.DecryptedCrc = r.Scan.CrcDecrypted;
+                    // else: leave as 0 → ToArray outputs ""
+                }
             }
             else
             {
@@ -350,7 +366,8 @@ namespace Nanook.NKit
             if (verifyResult != null && verifyResult.StepInfo != null)
             {
                 parts = NKitVerify.GetStepChecksums(verifyResult, verifyResult == results.Last());
-                if ((parts?.Length ?? 0) != 0 && verifyResult.ChkCompared != null)
+                if ((parts?.Length ?? 0) != 0 && verifyResult.ChkCompared != null
+                    && verifyResult.VerifyResult == VerifyResult.VerifySuccess)
                 {
                     Checksums chk = parts[0].Checksums;
                     if (chk.HasHash && verifyResult.ChkCompared.Contains(ChecksumType.Md5))

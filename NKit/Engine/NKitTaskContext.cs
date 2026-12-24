@@ -49,6 +49,8 @@ namespace Nanook.NKit
             new[] { "Convert-Iso-CueToc",     "cue/toc",                         "n",      "n",    "y",      "n",     "n",   "y",      "folderindex", "y",    "y" },
             new[] { "Convert-XBox-Xiso",      "xiso",                            "n",      "n",    "y",      "y",     "n",   "n",      "image",       "y",    "y" },
             new[] { "Convert-Image",          "iso",                             "n",      "n",    "y",      "n",     "n",   "y",      "image",       "y",    "y" },
+            new[] { "Convert-Image-Chd",      "chd",                             "n",      "y",    "y",      "n",     "n",   "n",      "image",       "y",    "y" }, //raw CHD: source checksums embedded in NKIT metadata entry
+            new[] { "Convert-Iso-Chd",        "chd",                             "n",      "y",    "y",      "n",     "n",   "n",      "image",       "y",    "y" }, //CD CHD: CHT2 track metadata + NKIT source checksums
 
             new[] { "Fix-WiiGc",              "iso",                             "n",      "n",    "n",      "n",     "y",   "y",      "image",       "y",    "n" },
             new[] { "Fix-Ps3",                "iso",                             "n",      "n",    "y",      "n",     "y",   "y",      "image",       "y",    "y" },
@@ -265,8 +267,25 @@ namespace Nanook.NKit
             new[] { @"Convert-Image            (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //     patch (nkit.iso/gcz): no dedicated rows - a decoded NKitAsIso source is
             //     ReqPatch=n and converts to iso single-step via the Convert-Image rows above.
+            //   raw CHD output — any single-image system (GC, Wii, Xbox, Wii U, PS2 DVD, PSP, PS3…)
+            //   y mode → InScanCompare (standard pattern: compare step-1 source scan vs step-2 CHD scan).
+            //   For sources where re-encryption is applied (PS3 with key, Wii) the scan CRCs match
+            //   because the verify step re-processes the stored bytes through the same pipeline.
+            //   datLookup mode → DatLookup (explicit dat verification, requires dats to be present).
+            new[] { @"Convert-Image-Chd        (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
+                      Verify-Image             (scan:N, vfy:InScanCompare,      ichk:Y, ochk:N, write:N, del:Y)", "Convert",         _AllSystems,    "image",       "chd",                             "n",   "y",             "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Convert-Image-Chd        (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
+                      Verify-Image             (scan:N, vfy:DatLookup,          ichk:Y, ochk:N, write:N, del:Y)", "Convert",         _AllSystems,    "image",       "chd",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Convert-Image-Chd        (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Convert",         _AllSystems,    "image",       "chd",                             "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+            //   CD CHD output — multi-track ISO9660 systems from a folderindex (CUE/GDI) source
+            //   Same InScanCompare / DatLookup strategy as raw CHD above.
+            new[] { @"Convert-Iso-Chd          (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
+                      Verify-Image             (scan:N, vfy:InScanCompare,      ichk:Y, ochk:N, write:N, del:Y)", "Convert",         _IsoSystems,    "folderindex", "chd",                             "n",   "y",             "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Convert-Iso-Chd          (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
+                      Verify-Image             (scan:N, vfy:DatLookup,          ichk:Y, ochk:N, write:N, del:Y)", "Convert",         _IsoSystems,    "folderindex", "chd",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Convert-Iso-Chd          (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Convert",         _IsoSystems,    "folderindex", "chd",                             "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //   not supported
-            new[] { @"NotSet-NotSupported      (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Convert",         _AllSystems,    _ImgIdx,        "*",                               "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"NotSet-NotSupported      (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Convert",         _AllSystems,    _ImgIdx,       "*",                               "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
 
             //////////////////////
             // EXPAND                                                                                             Task,              System,         SrcType,       Config,                            Ptch,  PrmV,            Chk,   Scan,  Dats,  DatItem

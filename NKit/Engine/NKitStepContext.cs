@@ -192,6 +192,12 @@ namespace Nanook.NKit
                 case "Wipe-WiiU-AppTmd":
                     this.Step = new WipeWiiUStep(this);
                     break;
+                case "Convert-Image-Chd":
+                    this.Step = new ConvertRawChdStep(this);
+                    break;
+                case "Convert-Iso-Chd":
+                    this.Step = new ConvertIsoChdStep(this);
+                    break;
                 default:
                     throw new HandledException($"Step {info.Name} is not recognised");
             }

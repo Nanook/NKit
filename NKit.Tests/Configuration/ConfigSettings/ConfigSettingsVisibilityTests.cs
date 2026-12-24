@@ -515,8 +515,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Arrange & Act
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
-            // Assert - GameCube has 5 formats (includes nkitiso), Wii has 4
-            int expectedCount = systemType == SystemType.GameCube ? 5 : 4;
+            // Assert - GameCube has 6 formats (includes nkitiso + chd), Wii has 5
+            int expectedCount = systemType == SystemType.GameCube ? 6 : 5;
             Assert.Equal(expectedCount, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatIso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatRvz, supportedFormats);
@@ -536,7 +536,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(4, supportedFormats.Count);
+            Assert.Equal(5, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso2, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatZso, supportedFormats);
@@ -554,7 +554,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(6, supportedFormats.Count);
+            Assert.Equal(7, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso2, supportedFormats);
@@ -571,7 +571,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(5, supportedFormats.Count);
+            Assert.Equal(6, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatApp, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatIso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatWux, supportedFormats);
@@ -587,7 +587,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(2, supportedFormats.Count);
+            Assert.Equal(3, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatGdi, supportedFormats);
         }
@@ -602,8 +602,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Arrange & Act
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
-            // Assert - Should support CUE plus additional formats (CSO, CSO2, ZSO, ISO)
-            Assert.Equal(5, supportedFormats.Count);
+            // Assert - Should support CUE plus additional formats (CHD, CSO, CSO2, ZSO, ISO)
+            Assert.Equal(6, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso2, supportedFormats);

@@ -55,7 +55,7 @@
             lookup = buffLookup == null ? (new ushort[(1 << maxbits)]) : buffLookup;
 
             huffnode = new Node[numcodes];
-            //decoder.datahisto = null;
+            datahisto = new uint[numcodes]; /* must be allocated so the encoder can call HistoOne */
             //decoder.prevdata = 0;
             //decoder.rleremaining = 0;
 

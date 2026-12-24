@@ -45,6 +45,17 @@
                             </ComboBox>
                         </StackPanel>
                         
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsChdCodecVisible}">
+                            <Label Content="Codec:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableChdCodecs}" SelectedItem="{Binding SelectedChdCodec}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        
                         <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLevelVisible}">
                             <Label Content="Level:" Width="100" VerticalAlignment="Center" dt:DelayedTooltip.Text="{x:Static tips:TooltipTexts.Convert_Label_Level}"/>
                             <ComboBox ItemsSource="{Binding AvailableLevels}" SelectedItem="{Binding SelectedLevel}" Width="140" Height="30" Classes="Dense" dt:DelayedTooltip.Text="{x:Static tips:TooltipTexts.Convert_Combo_Level}">
@@ -102,6 +113,7 @@
                     
                     <!-- Index Options -->
                     <StackPanel Margin="20,0,0,0" Spacing="15">
+                        <!-- CUE sub-options -->
                         <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsCueTypeVisible}">
                             <Label Content="Type:" Width="100" VerticalAlignment="Center" dt:DelayedTooltip.Text="{x:Static tips:TooltipTexts.Convert_Label_CueType}"/>
                             <ComboBox ItemsSource="{Binding AvailableCueTypes}" SelectedItem="{Binding SelectedCueType}" Width="140" Height="30" Classes="Dense" dt:DelayedTooltip.Text="{x:Static tips:TooltipTexts.Convert_Combo_CueType}">
@@ -132,6 +144,42 @@
                                         <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- CHD sub-options when indexed format is CHD (CUE/CCD→CHD path).
+                             Shares Level/Block Size/Parallelism with the single format section;
+                             the generated config uses the same params for both CHD outputs. -->
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsIndexedChdCodecVisible}">
+                            <Label Content="Codec:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableChdCodecs}" SelectedItem="{Binding SelectedChdCodec}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsIndexedLevelVisible}">
+                            <Label Content="Level:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableLevels}" SelectedItem="{Binding SelectedLevel}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsIndexedBlockSizeVisible}">
+                            <Label Content="Block Size:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableBlockSizes}" SelectedItem="{Binding SelectedBlockSize}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsIndexedParallelismVisible}">
+                            <Label Content="Parallelism:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableParallelisms}" SelectedItem="{Binding SelectedParallelism}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </DataTemplate></ComboBox.ItemTemplate>
                             </ComboBox>
                         </StackPanel>
                     </StackPanel>

@@ -6392,6 +6392,318 @@ namespace NKit.Tests.Engine.Output
         public void ConvertWiiu_NkdsIso(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
         #endregion
 
+        // ── Convert → CHD output (Convert-Image-Chd / Convert-Iso-Chd) ───────────────────────
+        // CHD always uses DatLookup for verification (prmV=y → 2-step DatLookup, never
+        // InScanCompare) because the CHD stores decrypted bytes while the convert-step scan
+        // is computed on the original encrypted source; those CRCs differ, so InScanCompare
+        // is structurally incorrect for CHD output.
+        //
+        // 18-row template (matches VerifyCombos):
+        //   001-006 prmV=n                     → 1-step (no verify)
+        //   007-012 prmV=y                     → 2-step DatLookup  (Row1: prmV="y")
+        //   013,016 prmV=datLookup, dats=false → 1-step (Row3 catch-all)
+        //   014-015,017-018 prmV=datLookup,
+        //                   dats=true          → 2-step DatLookup  (Row2: prmV="datLookup", dats="y")
+
+        private const string _Chd1 = "Convert-Image-Chd(M,V:NoVerify,C:ConvertRawChdStep)";
+        private const string _Chd2 = "Convert-Image-Chd(M,V:NoVerify,C:ConvertRawChdStep)|Verify-Image(V:DatLookup [Md5+Crc32],C:ScanStep)";
+        private const string _Chd2c = "Convert-Image-Chd(M,V:NoVerify,C:ConvertRawChdStep)|Verify-Image(V:InScanCompare [Crc32Only],C:ScanStep)";
+        private const string _ChdIdx1 = "Convert-Iso-Chd(M,V:NoVerify,C:ConvertIsoChdStep)";
+        private const string _ChdIdx2 = "Convert-Iso-Chd(M,V:NoVerify,C:ConvertIsoChdStep)|Verify-Image(V:DatLookup [Md5+Crc32],C:ScanStep)";
+        private const string _ChdIdx2c = "Convert-Iso-Chd(M,V:NoVerify,C:ConvertIsoChdStep)|Verify-Image(V:InScanCompare [Crc32Only],C:ScanStep)";
+
+        #region ConvertPs3_IsoChd
+        [Theory]
+        [InlineData("001", "ps3", ".iso",     "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "ps3", ".iso",     "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "ps3", ".iso",     "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "ps3", ".iso",     "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "ps3", ".iso",     "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "ps3", ".iso",     "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "ps3", ".iso",     "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "ps3", ".iso",     "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "ps3", ".iso",     "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "ps3", ".iso",     "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "ps3", ".iso",     "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "ps3", ".iso",     "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "ps3", ".iso",     "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "ps3", ".iso",     "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "ps3", ".iso",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "ps3", ".iso",     "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "ps3", ".iso",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "ps3", ".iso",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPs3_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPs3_ChdChd
+        [Theory]
+        [InlineData("001", "ps3", ".chd",     "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "ps3", ".chd",     "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "ps3", ".chd",     "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "ps3", ".chd",     "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "ps3", ".chd",     "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "ps3", ".chd",     "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "ps3", ".chd",     "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "ps3", ".chd",     "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "ps3", ".chd",     "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "ps3", ".chd",     "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "ps3", ".chd",     "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "ps3", ".chd",     "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "ps3", ".chd",     "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "ps3", ".chd",     "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "ps3", ".chd",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "ps3", ".chd",     "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "ps3", ".chd",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "ps3", ".chd",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPs3_ChdChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPs3_DecIsoChd
+        [Theory]
+        [InlineData("001", "ps3", ".dec.iso", "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "ps3", ".dec.iso", "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "ps3", ".dec.iso", "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "ps3", ".dec.iso", "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "ps3", ".dec.iso", "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "ps3", ".dec.iso", "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "ps3", ".dec.iso", "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "ps3", ".dec.iso", "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "ps3", ".dec.iso", "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "ps3", ".dec.iso", "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "ps3", ".dec.iso", "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "ps3", ".dec.iso", "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "ps3", ".dec.iso", "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "ps3", ".dec.iso", "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "ps3", ".dec.iso", "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "ps3", ".dec.iso", "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "ps3", ".dec.iso", "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "ps3", ".dec.iso", "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPs3_DecIsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPs3_NkdsChdChd
+        [Theory]
+        [InlineData("001", "ps3", ".nkds", "ds", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "ps3", ".nkds", "ds", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "ps3", ".nkds", "ds", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "ps3", ".nkds", "ds", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "ps3", ".nkds", "ds", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "ps3", ".nkds", "ds", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "ps3", ".nkds", "ds", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "ps3", ".nkds", "ds", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "ps3", ".nkds", "ds", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "ps3", ".nkds", "ds", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "ps3", ".nkds", "ds", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "ps3", ".nkds", "ds", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "ps3", ".nkds", "ds", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "ps3", ".nkds", "ds", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "ps3", ".nkds", "ds", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "ps3", ".nkds", "ds", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "ps3", ".nkds", "ds", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "ps3", ".nkds", "ds", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPs3_NkdsChdChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPs2_IsoChd
+        [Theory]
+        [InlineData("001", "ps2", ".iso",     "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "ps2", ".iso",     "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "ps2", ".iso",     "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "ps2", ".iso",     "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "ps2", ".iso",     "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "ps2", ".iso",     "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "ps2", ".iso",     "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "ps2", ".iso",     "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "ps2", ".iso",     "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "ps2", ".iso",     "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "ps2", ".iso",     "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "ps2", ".iso",     "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "ps2", ".iso",     "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "ps2", ".iso",     "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "ps2", ".iso",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "ps2", ".iso",     "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "ps2", ".iso",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "ps2", ".iso",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPs2_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPsp_IsoChd
+        [Theory]
+        [InlineData("001", "psp", ".iso",     "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "psp", ".iso",     "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "psp", ".iso",     "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "psp", ".iso",     "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "psp", ".iso",     "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "psp", ".iso",     "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "psp", ".iso",     "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "psp", ".iso",     "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "psp", ".iso",     "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "psp", ".iso",     "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "psp", ".iso",     "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "psp", ".iso",     "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "psp", ".iso",     "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "psp", ".iso",     "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "psp", ".iso",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "psp", ".iso",     "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "psp", ".iso",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "psp", ".iso",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertPsp_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertGamecube_IsoChd
+        // GameCube: CalculateConfig previously appended [nkit] to chd, producing chd[nkit] which
+        // matched NotSet-NotSupported.  The fix excludes chd from the [nkit] suffix so it routes
+        // to Convert-Image-Chd via _AllSystems.
+        [Theory]
+        [InlineData("001", "gamecube", ".iso", "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "gamecube", ".iso", "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "gamecube", ".iso", "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "gamecube", ".iso", "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "gamecube", ".iso", "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "gamecube", ".iso", "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "gamecube", ".iso", "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "gamecube", ".iso", "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "gamecube", ".iso", "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "gamecube", ".iso", "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "gamecube", ".iso", "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "gamecube", ".iso", "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "gamecube", ".iso", "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "gamecube", ".iso", "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "gamecube", ".iso", "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "gamecube", ".iso", "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "gamecube", ".iso", "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "gamecube", ".iso", "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertGamecube_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertWii_IsoChd
+        [Theory]
+        [InlineData("001", "wii", ".iso",     "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "wii", ".iso",     "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "wii", ".iso",     "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "wii", ".iso",     "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "wii", ".iso",     "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "wii", ".iso",     "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "wii", ".iso",     "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "wii", ".iso",     "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "wii", ".iso",     "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "wii", ".iso",     "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "wii", ".iso",     "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "wii", ".iso",     "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "wii", ".iso",     "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "wii", ".iso",     "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "wii", ".iso",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "wii", ".iso",     "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "wii", ".iso",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "wii", ".iso",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertWii_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertXbox_IsoChd
+        [Theory]
+        [InlineData("001", "xbox", ".iso",    "", "chd", "n",         false, false, false, "chd", "image", _Chd1)]
+        [InlineData("002", "xbox", ".iso",    "", "chd", "n",         false, true,  false, "chd", "image", _Chd1)]
+        [InlineData("003", "xbox", ".iso",    "", "chd", "n",         false, true,  true,  "chd", "image", _Chd1)]
+        [InlineData("004", "xbox", ".iso",    "", "chd", "n",         true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("005", "xbox", ".iso",    "", "chd", "n",         true,  true,  false, "chd", "image", _Chd1)]
+        [InlineData("006", "xbox", ".iso",    "", "chd", "n",         true,  true,  true,  "chd", "image", _Chd1)]
+        [InlineData("007", "xbox", ".iso",    "", "chd", "y",         false, false, false, "chd", "image", _Chd2c)]
+        [InlineData("008", "xbox", ".iso",    "", "chd", "y",         false, true,  false, "chd", "image", _Chd2c)]
+        [InlineData("009", "xbox", ".iso",    "", "chd", "y",         false, true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("010", "xbox", ".iso",    "", "chd", "y",         true,  false, false, "chd", "image", _Chd2c)]
+        [InlineData("011", "xbox", ".iso",    "", "chd", "y",         true,  true,  false, "chd", "image", _Chd2c)]
+        [InlineData("012", "xbox", ".iso",    "", "chd", "y",         true,  true,  true,  "chd", "image", _Chd2c)]
+        [InlineData("013", "xbox", ".iso",    "", "chd", "datLookup", false, false, false, "chd", "image", _Chd1)]
+        [InlineData("014", "xbox", ".iso",    "", "chd", "datLookup", false, true,  false, "chd", "image", _Chd2)]
+        [InlineData("015", "xbox", ".iso",    "", "chd", "datLookup", false, true,  true,  "chd", "image", _Chd2)]
+        [InlineData("016", "xbox", ".iso",    "", "chd", "datLookup", true,  false, false, "chd", "image", _Chd1)]
+        [InlineData("017", "xbox", ".iso",    "", "chd", "datLookup", true,  true,  false, "chd", "image", _Chd2)]
+        [InlineData("018", "xbox", ".iso",    "", "chd", "datLookup", true,  true,  true,  "chd", "image", _Chd2)]
+        public void ConvertXbox_IsoChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        // ── Convert-Iso-Chd (folderindex → chd, _IsoSystems) ─────────────────────────────────
+        #region ConvertPs1_CueChd
+        [Theory]
+        [InlineData("001", "ps1", ".cue",     "", "chd", "n",         false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("002", "ps1", ".cue",     "", "chd", "n",         false, true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("003", "ps1", ".cue",     "", "chd", "n",         false, true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("004", "ps1", ".cue",     "", "chd", "n",         true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("005", "ps1", ".cue",     "", "chd", "n",         true,  true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("006", "ps1", ".cue",     "", "chd", "n",         true,  true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("007", "ps1", ".cue",     "", "chd", "y",         false, false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("008", "ps1", ".cue",     "", "chd", "y",         false, true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("009", "ps1", ".cue",     "", "chd", "y",         false, true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("010", "ps1", ".cue",     "", "chd", "y",         true,  false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("011", "ps1", ".cue",     "", "chd", "y",         true,  true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("012", "ps1", ".cue",     "", "chd", "y",         true,  true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("013", "ps1", ".cue",     "", "chd", "datLookup", false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("014", "ps1", ".cue",     "", "chd", "datLookup", false, true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("015", "ps1", ".cue",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _ChdIdx2)]
+        [InlineData("016", "ps1", ".cue",     "", "chd", "datLookup", true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("017", "ps1", ".cue",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("018", "ps1", ".cue",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _ChdIdx2)]
+        public void ConvertPs1_CueChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertPs2_CueChd
+        [Theory]
+        [InlineData("001", "ps2", ".cue",     "", "chd", "n",         false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("002", "ps2", ".cue",     "", "chd", "n",         false, true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("003", "ps2", ".cue",     "", "chd", "n",         false, true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("004", "ps2", ".cue",     "", "chd", "n",         true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("005", "ps2", ".cue",     "", "chd", "n",         true,  true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("006", "ps2", ".cue",     "", "chd", "n",         true,  true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("007", "ps2", ".cue",     "", "chd", "y",         false, false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("008", "ps2", ".cue",     "", "chd", "y",         false, true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("009", "ps2", ".cue",     "", "chd", "y",         false, true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("010", "ps2", ".cue",     "", "chd", "y",         true,  false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("011", "ps2", ".cue",     "", "chd", "y",         true,  true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("012", "ps2", ".cue",     "", "chd", "y",         true,  true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("013", "ps2", ".cue",     "", "chd", "datLookup", false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("014", "ps2", ".cue",     "", "chd", "datLookup", false, true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("015", "ps2", ".cue",     "", "chd", "datLookup", false, true,  true,  "chd", "image", _ChdIdx2)]
+        [InlineData("016", "ps2", ".cue",     "", "chd", "datLookup", true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("017", "ps2", ".cue",     "", "chd", "datLookup", true,  true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("018", "ps2", ".cue",     "", "chd", "datLookup", true,  true,  true,  "chd", "image", _ChdIdx2)]
+        public void ConvertPs2_CueChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertSaturn_CueChd
+        [Theory]
+        [InlineData("001", "saturn", ".cue",  "", "chd", "n",         false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("002", "saturn", ".cue",  "", "chd", "n",         false, true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("003", "saturn", ".cue",  "", "chd", "n",         false, true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("004", "saturn", ".cue",  "", "chd", "n",         true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("005", "saturn", ".cue",  "", "chd", "n",         true,  true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("006", "saturn", ".cue",  "", "chd", "n",         true,  true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("007", "saturn", ".cue",  "", "chd", "y",         false, false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("008", "saturn", ".cue",  "", "chd", "y",         false, true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("009", "saturn", ".cue",  "", "chd", "y",         false, true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("010", "saturn", ".cue",  "", "chd", "y",         true,  false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("011", "saturn", ".cue",  "", "chd", "y",         true,  true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("012", "saturn", ".cue",  "", "chd", "y",         true,  true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("013", "saturn", ".cue",  "", "chd", "datLookup", false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("014", "saturn", ".cue",  "", "chd", "datLookup", false, true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("015", "saturn", ".cue",  "", "chd", "datLookup", false, true,  true,  "chd", "image", _ChdIdx2)]
+        [InlineData("016", "saturn", ".cue",  "", "chd", "datLookup", true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("017", "saturn", ".cue",  "", "chd", "datLookup", true,  true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("018", "saturn", ".cue",  "", "chd", "datLookup", true,  true,  true,  "chd", "image", _ChdIdx2)]
+        public void ConvertSaturn_CueChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+        #region ConvertDreamcast_CueToChd
+        // Non-GD-ROM Dreamcast CUE → CHD (not the GdRom path; GdRom is handled by ConvertDreamcast_ChdGdrom).
+        [Theory]
+        [InlineData("001", "dreamcast", ".cue", "", "chd", "n",         false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("002", "dreamcast", ".cue", "", "chd", "n",         false, true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("003", "dreamcast", ".cue", "", "chd", "n",         false, true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("004", "dreamcast", ".cue", "", "chd", "n",         true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("005", "dreamcast", ".cue", "", "chd", "n",         true,  true,  false, "chd", "image", _ChdIdx1)]
+        [InlineData("006", "dreamcast", ".cue", "", "chd", "n",         true,  true,  true,  "chd", "image", _ChdIdx1)]
+        [InlineData("007", "dreamcast", ".cue", "", "chd", "y",         false, false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("008", "dreamcast", ".cue", "", "chd", "y",         false, true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("009", "dreamcast", ".cue", "", "chd", "y",         false, true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("010", "dreamcast", ".cue", "", "chd", "y",         true,  false, false, "chd", "image", _ChdIdx2c)]
+        [InlineData("011", "dreamcast", ".cue", "", "chd", "y",         true,  true,  false, "chd", "image", _ChdIdx2c)]
+        [InlineData("012", "dreamcast", ".cue", "", "chd", "y",         true,  true,  true,  "chd", "image", _ChdIdx2c)]
+        [InlineData("013", "dreamcast", ".cue", "", "chd", "datLookup", false, false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("014", "dreamcast", ".cue", "", "chd", "datLookup", false, true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("015", "dreamcast", ".cue", "", "chd", "datLookup", false, true,  true,  "chd", "image", _ChdIdx2)]
+        [InlineData("016", "dreamcast", ".cue", "", "chd", "datLookup", true,  false, false, "chd", "image", _ChdIdx1)]
+        [InlineData("017", "dreamcast", ".cue", "", "chd", "datLookup", true,  true,  false, "chd", "image", _ChdIdx2)]
+        [InlineData("018", "dreamcast", ".cue", "", "chd", "datLookup", true,  true,  true,  "chd", "image", _ChdIdx2)]
+        public void ConvertDreamcast_CueToChd(string idx, string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString) => convertTest(system, srcFormat, srcInfo, convert, prmV, inScan, dats, datItem, cfg, outType, resultString);
+        #endregion
+
         private void convertTest(string system, string srcFormat, string srcInfo, string convert, string prmV, bool inScan, bool dats, bool datItem, string cfg, string outType, string resultString)
         {
             string taskType = "convert";

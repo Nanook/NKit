@@ -107,7 +107,12 @@ namespace Nanook.NKit
             // off on any non-linear reposition), yielding an empty custom checksum. Cache such a
             // source so backward peeks/seeks are served from the cache and the source only ever
             // advances forward. A plain seekable source (local file) is served directly, uncached.
-            bool linearVerify = (source as IAsIso)?.CustomChecksums() != null;
+            // Exception: when CustomChecksums() returns the same object as NKitHeader.Checksums
+            // the checksums are pre-computed and embedded in the file header — no linear ordering
+            // is required, so the stream remains seekable (needed for Iso9660 image construction).
+            IAsIso asIso = source as IAsIso;
+            Checksums chkSums = asIso?.CustomChecksums();
+            bool linearVerify = chkSums != null && !ReferenceEquals(chkSums, asIso?.NKitHeader?.Checksums);
             _seekable = source.CanSeek && !linearVerify;
         }
 

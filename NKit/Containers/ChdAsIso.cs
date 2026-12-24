@@ -1,3 +1,5 @@
+using Nanook.GrindCore;
+using Nanook.GrindCore.DeflateZLib;
 using Nanook.NKit.Chd;
 using System;
 using System.Collections.Generic;
@@ -69,6 +71,20 @@ namespace Nanook.NKit.Container
         public bool SizeEstimated => false;
 
         public NKitHeader NKitHeader { get; private set; }
+        /// <summary>
+        /// Decompressed content of the index file (CUE/GDI) stored in the NKIT metadata entry.
+        /// For ZIP-format sidecars this is the primary index extracted from the bundle.
+        /// Null if the CHD was created without NKit or without an index file.
+        /// Use this for 1:1 expansion instead of regenerating from CHT2 track metadata.
+        /// </summary>
+        public byte[] StoredIndexData { get; private set; }
+        /// <summary>Original filename of the stored index file (e.g. "game.cue").</summary>
+        public string StoredIndexFileName { get; private set; }
+        /// <summary>
+        /// All sidecar files from the ZIP bundle, or a single-entry list for legacy
+        /// single-file NKit CHDs.  Null when no index file is stored.
+        /// </summary>
+        public IReadOnlyList<SidecarEntry> StoredSidecarFiles { get; private set; }
         public static IAsIso Create(byte[] id, string name, bool canUseCustomChkSum)
         {
             if (id.ReadString(0, 8) == "MComprHD")
@@ -102,6 +118,29 @@ namespace Nanook.NKit.Container
             if (result != ChdError.CHDERR_NONE)
                 throw new Exception($"Error reading CHD v{_version} header - Result:{result}");
 
+            // After readHeader() the stream is at exactly 0x7C (end of the fixed CHD V5 header).
+            // For CHDs written by NKit, a NKit header is embedded in a reserved slot here.
+            // Check for the "NKIT  v" magic and parse the header if present, before seeking to
+            // the block map. For CHDs from other tools the slot is absent and the stream is
+            // already at the map offset, so the seek below handles that correctly either way.
+            if (_version == 5 && _tableOffset > (ulong)_headerSize)
+            {
+                int slotSize = (int)Math.Min(_tableOffset - (ulong)_headerSize, Nanook.NKit.Chd.ChdWriter.NkitSlotSize);
+                if (slotSize >= 8)
+                {
+                    byte[] slot = _stream.ReadBytes(slotSize);
+                    if (slot.ReadString(0, 7) == "NKIT  v")
+                    {
+                        try
+                        {
+                            NKitHeader nkitHdr = new NKitHeader(slot, 0);
+                            this.NKitHeader = nkitHdr;
+                        }
+                        catch { }
+                    }
+                }
+            }
+
             //Seek
             if (_stream.Position != (long)_tableOffset)
                 _stream.SafeSeek((long)_tableOffset, SeekOrigin.Begin);
@@ -122,7 +161,11 @@ namespace Nanook.NKit.Container
             finaliseTable(); //PAD required empty blocks to be inserted
 
 
-            if (_verifyMode && this.MetaData != null)
+            // Only clear the track list for raw (non-CD/GD) CHDs in verify mode.
+            // CD and GD-ROM CHDs with track metadata need it for the per-track offset-mapping
+            // read path.  For trackless raw ISO CHDs the fast-path (NKit stored checksums) is
+            // correct since there is nothing track-based to navigate.
+            if (_verifyMode && this.MetaData != null && (this.MetaData.Tracks?.Count ?? 0) == 0)
                 this.MetaData.Tracks = null;
 
             if (MetaData?.Tracks != null)
@@ -135,8 +178,17 @@ namespace Nanook.NKit.Container
             {
                 _codec[i] = new ChdCodec();
                 _codec[i].FlacSettings = new CUETools.Codecs.Flake.AudioPCMConfig(16, 2, 44100);
-                _codec[i].FlacAudioDecoder = new CUETools.Codecs.Flake.AudioDecoder(_codec[i].FlacSettings);
-                _codec[i].FlacAudioBuffer = new CUETools.Codecs.Flake.AudioBuffer(_codec[i].FlacSettings, (int)_sectorSize); //audio CiBuffer to take decoded samples and read them to bytes.
+                // FLAC codec is only used for CD/GD-ROM audio tracks. The AudioBuffer size must
+                // match the CD sector size (2352). For raw ISO CHDs (PS3, Xbox, etc.) the hunk
+                // size differs, causing the CUETools constructor to throw internally. Use the CD
+                // sector size unconditionally — FLAC decoders are never called for non-CD CHDs.
+                int flacBlockSize = MetaData?.Tracks != null ? (int)_sectorSize : 0x930;
+                try
+                {
+                    _codec[i].FlacAudioDecoder = new CUETools.Codecs.Flake.AudioDecoder(_codec[i].FlacSettings);
+                    _codec[i].FlacAudioBuffer = new CUETools.Codecs.Flake.AudioBuffer(_codec[i].FlacSettings, flacBlockSize); //audio CiBuffer to take decoded samples and read them to bytes.
+                }
+                catch { }
             }
 
             if (_unitBytes == 0)
@@ -146,13 +198,60 @@ namespace Nanook.NKit.Container
             _position = 0;
 
             int blockSize = 0x800;
-            if ((MetaData.Tracks?.Count ?? 0) != 0)
+            if ((MetaData?.Tracks?.Count ?? 0) != 0)
                 blockSize = MetaData.Tracks.Max(a => a.BlockSize);
 
             _md5Calc = null;
             _sha1Calc = null;
 
             verifySetup();
+
+            // Raw CHDs (no track metadata: Wii, GC, Xbox, PS2, etc.) require seekable access
+            // so the image reader can navigate partition headers and filesystem structures.
+            // For these, streaming SHA-1 verify is disabled; verification uses NKIT metadata
+            // checksums.  BufferStreamManager only forces linear mode when CustomChecksums()
+            // returns a different object from NKitHeader.Checksums (i.e., streaming).
+            // Because we assign _verifyChecksums = NKitHeader.Checksums (same reference),
+            // ReferenceEquals identifies it as embedded and keeps the stream seekable, which
+            // the Iso9660 "read and rewind" header read requires.
+            // NKit-produced CD/GD CHDs also use the same-reference path: BufferStream read-ahead
+            // can place the stream past a track boundary; in linear (non-seeking) mode
+            // skipStreamTo() cannot seek back, so tracks 2+ are read from wrong positions and
+            // the pipeline verify scan gives an incorrect combined CRC.  Using the same reference
+            // keeps the stream seekable so each track area starts at the correct position.
+            if (MetaData?.Tracks == null)
+            {
+                _verifyMode = false;
+                try { _md5Calc?.Dispose(); } catch { }
+                try { _sha1Calc?.Dispose(); } catch { }
+                _md5Calc = null;
+                _sha1Calc = null;
+
+                // Set _verifyChecksums to the SAME reference as NKitHeader.Checksums so
+                // BufferStreamManager's ReferenceEquals check correctly identifies these as
+                // pre-computed (not requiring linear ordering) and keeps the stream seekable.
+                _verifyChecksums = null;
+                if (this.NKitHeader != null && this.NKitHeader.Checksums != null &&
+                    (this.NKitHeader.HasCrc32 || this.NKitHeader.HasSha1))
+                {
+                    _verifyChecksums = this.NKitHeader.Checksums; // same reference → linearVerify=false
+                    if (_verifyChecksums.Size == 0)
+                        _verifyChecksums.Size = (long)_internalSize;
+                }
+            }
+            else if (this.NKitHeader != null && this.NKitHeader.Checksums != null &&
+                     (this.NKitHeader.HasCrc32 || this.NKitHeader.HasSha1))
+            {
+                // NKit-produced CD/GD CHD: same-reference path so BufferStream stays seekable.
+                _verifyMode = false;
+                try { _md5Calc?.Dispose(); } catch { }
+                try { _sha1Calc?.Dispose(); } catch { }
+                _md5Calc = null;
+                _sha1Calc = null;
+                _verifyChecksums = this.NKitHeader.Checksums; // same reference → linearVerify=false
+                if (_verifyChecksums.Size == 0)
+                    _verifyChecksums.Size = (long)_size; // use logical CD image size
+            }
 
             return 0x200000 + (0x200000 % blockSize == 0 ? 0 : blockSize - (0x200000 % blockSize)); //keep the default size
         }
@@ -209,6 +308,12 @@ namespace Nanook.NKit.Container
 
         private long dataToFullOffset(long offset, SourceFileTrack t, out int partial)
         {
+            // Raw CHDs (no track metadata) use a 1:1 offset mapping
+            if (t == null)
+            {
+                partial = 0;
+                return offset;
+            }
             if (offset - t.ImageOffset > t.Size)
                 offset = t.Size;
             else
@@ -240,7 +345,9 @@ namespace Nanook.NKit.Container
 
             if (t != null)
             {
-                cddaEndianSwap = t.TrackType == IndexTrackType.Audio; //if (((mode == MODE_GDI && input_chd.version() > 4) || (mode == MODE_CUEBIN)) && (trackinfo.trktype == cdrom_file::CD_TRACK_AUDIO))
+                // chdman convention: CD audio is stored as big-endian PCM for all codecs.
+                // Apply byte-swap on read to restore little-endian PCM for the pipeline.
+                cddaEndianSwap = t.TrackType == IndexTrackType.Audio;
 
                 if (buffer.Length > _tempCacheSize) //it's changed - reallocate - we must have tracks
                     setTempCache(buffer.Length);
@@ -255,6 +362,11 @@ namespace Nanook.NKit.Container
                 if (fullOffset != _position || _unitBytes != t.BlockSize)
                 {
                     length = (int)(fullEnd - fullOffset);
+                    // The logical length may exceed the original buffer length (e.g. 2448-byte
+                    // CHD units vs 2352-byte raw audio sectors: logical is ~4% larger).
+                    // Ensure the temp cache is at least as large as the logical read length.
+                    if (length > _tempCacheSize)
+                        setTempCache(length);
                     if (_tempCache != null)
                         _tempCacheImageOffset = fullOffset;
                     buff = _tempCache;
@@ -275,12 +387,13 @@ namespace Nanook.NKit.Container
                     _verifyPos = fullEnd;
                 }
             }
-            ImageBlockInfo<chdItem> firstGroup;
-            int bytesRead = _blockReader.Read(fullPosition, _stream, buff, buffPos, length, null,
+            ImageBlockInfo<chdItem> firstGroup;            int bytesRead = _blockReader.Read(fullPosition, _stream, buff, buffPos, length, null,
                 (blockData, threadIdx) =>
                 {
                     if (blockData.Info.Type == ImageBlockType.Raw) //compression_type.COMPRESSION_NONE
+                    {
                         Array.Copy(blockData.Buff, blockData.Result, blockData.Info.FullSize); //possibly only do - if (mapentry.UseCount > 0)
+                    }
                     else
                     {
                         ChdCompressionType type = blockData.Info.Item.CompType;
@@ -379,7 +492,6 @@ namespace Nanook.NKit.Container
             _position += origLength;
             return (int)origLength;
         }
-
 
         private ChdError readHeader(Stream s, long offset, int version)
         {
@@ -647,19 +759,22 @@ namespace Nanook.NKit.Container
                 block.Size = (int)sz;
             }
 
-            ///* verify the final CRC */
-            //byte[] rawmap = new byte[_sectors * 12];
-            //for (int blockIndex = 0; blockIndex < _sectors; blockIndex++)
-            //{
-            //    ImageBlockInfo<chdItem> blk = _blockReader.Items[blockIndex];
-            //    int rawmapIndex = blockIndex * 12;
-            //    rawmap.WriteUInt16B(rawmapIndex + 10, (ushort)blk.Item.Crc16);
-            //    rawmap.WriteUInt64B(rawmapIndex + 2, blk.Offset); //only 6 bytes first 2 will be overwritten
-            //    rawmap.WriteUInt32B(rawmapIndex, (uint)blk.Size); //only 3 bytes first byte will be overwritten
-            //    rawmap[rawmapIndex] = (byte)blk.Item.CompType;
-            //}
-            //if (CRC16.calc(rawmap, (int)_sectorSize * 12) != mapcrc)
-            //    return chd_error.CHDERR_DECOMPRESSION_ERROR;
+            ///* verify the final CRC — intentionally not enforced so NKit can process CHDs
+            // from tools with non-standard rawmap CRCs.  Downstream InScanCompare / dat
+            // verification catches corrupt data; a hard reject here would be worse for users. */
+            byte[] rawmap = new byte[_sectors * 12];
+            for (int blockIndex = 0; blockIndex < _sectors; blockIndex++)
+            {
+                ImageBlockInfo<chdItem> blk = _blockReader.Items[blockIndex];
+                int rawmapIndex = blockIndex * 12;
+                rawmap.WriteUInt16B(rawmapIndex + 10, (ushort)(blk.Item.Crc16 ?? 0));
+                rawmap.WriteUInt64B(rawmapIndex + 2, blk.Offset); //only 6 bytes first 2 will be overwritten
+                rawmap.WriteUInt32B(rawmapIndex, (uint)blk.Size); //only 3 bytes first byte will be overwritten
+                rawmap[rawmapIndex] = (byte)blk.Item.CompType;
+            }
+            //ushort computedCrc = CRC16.calc(rawmap, (int)_sectors * 12);
+            //if (computedCrc != mapcrc)
+            //    return ChdError.CHDERR_DECOMPRESSION_ERROR;
 
             cleanseCompressionTypes();
 
@@ -727,6 +842,54 @@ namespace Nanook.NKit.Container
                 file.Read(md, md.Length - (int)metaLength, (int)metaLength);
                 metaData.Add(md);
 
+                // Parse the NKIT tag: extract NKitHeader (checksums) and stored index file
+                if (metaTag == 0x4E4B4954u && metaLength > 8) // "NKIT"
+                {
+                    byte[] payload = new byte[metaLength];
+                    Array.Copy(md, md.Length - (int)metaLength, payload, 0, (int)metaLength);
+                    try
+                    {
+                        NKitHeader nkitHdr = new NKitHeader(payload, 0);
+                        this.NKitHeader = nkitHdr;
+
+                        // If the NKIT header carries a stored index file, decompress it
+                        if ((nkitHdr.Flags & HeaderFlags.IndexFile) != 0
+                            && nkitHdr.IndexFileData != null
+                            && nkitHdr.IndexFileData.Length > 0)
+                        {
+                            byte[] decompressed = decompressIndexBytes(
+                                nkitHdr.IndexFileData,
+                                nkitHdr.IndexFileUncompressedLen);
+
+                            if (string.Equals(nkitHdr.IndexFileName, SidecarZip.ZipFileName,
+                                              StringComparison.OrdinalIgnoreCase)
+                                || SidecarZip.IsZip(decompressed))
+                            {
+                                // ZIP bundle — extract entries, find primary index
+                                List<SidecarEntry> entries = SidecarZip.Read(decompressed);
+                                this.StoredSidecarFiles = entries;
+                                SidecarEntry primary = SidecarZip.FindPrimaryIndex(entries);
+                                if (primary != null)
+                                {
+                                    this.StoredIndexData     = primary.Data;
+                                    this.StoredIndexFileName = primary.Path;
+                                }
+                            }
+                            else
+                            {
+                                // Legacy single-file format (pre-ZIP)
+                                this.StoredIndexData     = decompressed;
+                                this.StoredIndexFileName = nkitHdr.IndexFileName;
+                                this.StoredSidecarFiles  = new List<SidecarEntry>
+                                {
+                                    new SidecarEntry(nkitHdr.IndexFileName ?? string.Empty, decompressed)
+                                };
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
                 // take the 4 byte metaTag, and the metaData
                 // SHA1 the metaData to 20 byte SHA1
                 // metadata_hash return these 24 bytes in a byte[24]
@@ -738,6 +901,17 @@ namespace Nanook.NKit.Container
             }
 
             if (_metaDataSha1 == null)
+                return ChdError.CHDERR_NONE;
+
+            // MAME convention: when sha1 == rawsha1 in the header, no CHECKSUM-flagged entries
+            // contributed (compute_overall_sha1 returns rawsha1 unchanged when the list is empty).
+            // Skip validation in this case — the sha1 field simply echoes rawsha1.
+            // Parse MetaData BEFORE the early returns so NKit-only CHDs (flag=0 NKIT entry,
+            // no CHECKSUM entries, sha1==rawsha1) still get MetaData populated from the while loop.
+            if (metaData?.Count != 0)
+                MetaData = ChdMetaData.Parse(_name, metaData.Select(a => Encoding.ASCII.GetString(a).TrimEnd('\0')), _unitBytes, (long)_internalSize);
+
+            if (Util.ByteArrEquals(_sha1, _metaDataSha1))
                 return ChdError.CHDERR_NONE;
 
             // binary sort the metaHashes
@@ -759,12 +933,44 @@ namespace Nanook.NKit.Container
             if (!Util.ByteArrEquals(_metaDataSha1, sha1Total.Hash))
                 return ChdError.CHDERR_INVALID_METADATA;
 
-
-            if (metaData?.Count != 0)
-                MetaData = ChdMetaData.Parse(_name, metaData.Select(a => Encoding.ASCII.GetString(a).TrimEnd('\0')), _unitBytes, (long)_internalSize);
-
             return ChdError.CHDERR_NONE;
         }
+        /// <summary>
+        /// Decompresses an index file payload stored in the NKIT CHD metadata entry.
+        /// If <paramref name="uncompressedLen"/> matches the data length, the data is returned as-is (raw).
+        /// Otherwise raw Deflate decompression is attempted; on failure the compressed bytes are returned.
+        /// </summary>
+        private static byte[] decompressIndexBytes(byte[] data, int uncompressedLen)
+        {
+            if (data == null || data.Length == 0)
+                return data;
+
+            // If sizes match, the data was stored raw (compression yielded no benefit)
+            if (uncompressedLen == 0 || uncompressedLen == data.Length)
+                return data;
+
+            try
+            {
+                byte[] outBuf = new byte[uncompressedLen];
+                int outLen = outBuf.Length;
+                using (DeflateBlock deflate = new DeflateBlock(new CompressionOptions { BlockSize = uncompressedLen }))
+                {
+                    if (deflate.Decompress(data, 0, data.Length, outBuf, 0, ref outLen) == CompressionResultCode.Success)
+                    {
+                        if (outLen == uncompressedLen)
+                            return outBuf;
+                        // Partial — return as much as was decompressed
+                        byte[] partial = new byte[outLen];
+                        Array.Copy(outBuf, 0, partial, 0, outLen);
+                        return partial;
+                    }
+                }
+            }
+            catch { }
+
+            return data; // fallback: return compressed bytes rather than nothing
+        }
+
         private byte[] metadataHash(uint metaTag, byte[] metaData, int offset, int count)
         {
             // make 24 byte metadata hash

@@ -26,7 +26,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("012", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "deciso")]
         [InlineData("013", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "dax")]
         [InlineData("014", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "jso")]
-        [InlineData("015", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "chd")]
+        // "015" gamecube→chd removed: now supported via Convert-Image-Chd
         [InlineData("016", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "isodec")]
         [InlineData("017", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "gcz")]
         [InlineData("018", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "wia")]
@@ -41,7 +41,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("027", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "deciso")]
         [InlineData("028", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "dax")]
         [InlineData("029", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "jso")]
-        [InlineData("030", "wii", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "chd")]
+        // "030" wii→chd removed: now supported via Convert-Image-Chd
         [InlineData("031", "wiiu", ".iso,.wud,.wux", "isodec")]
         [InlineData("032", "wiiu", ".iso,.wud,.wux", "gcz")]
         [InlineData("033", "wiiu", ".iso,.wud,.wux", "ciso")]
@@ -57,7 +57,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("043", "wiiu", ".iso,.wud,.wux", "deciso")]
         [InlineData("044", "wiiu", ".iso,.wud,.wux", "dax")]
         [InlineData("045", "wiiu", ".iso,.wud,.wux", "jso")]
-        [InlineData("046", "wiiu", ".iso,.wud,.wux", "chd")]
+        // "046" wiiu→chd removed: now supported via Convert-Image-Chd
         // wua and loadiine are not valid formats for non-WiiU systems
         [InlineData("100", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "wua")]
         [InlineData("101", "gamecube", ".iso,.iso.dec,.gcz,.ciso,.wbfs,.wia,.rvz,.nkit.iso,.nkit.gcz", "loadiine")]
@@ -101,7 +101,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("044", "psp", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gdi")]
         [InlineData("045", "psp", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "dax")]
         [InlineData("046", "psp", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "jso")]
-        [InlineData("046", "psp", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "chd")]
+        // "046" psp→chd removed: now supported via Convert-Image-Chd
         [InlineData("047", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "isodec")]
         [InlineData("048", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gcz")]
         [InlineData("049", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "ciso")]
@@ -116,7 +116,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("058", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gdi")]
         [InlineData("059", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "dax")]
         [InlineData("060", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "jso")]
-        [InlineData("061", "ps1", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "chd")]
+        // "061" ps1→chd removed: now supported via Convert-Image-Chd
         [InlineData("062", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "isodec")]
         [InlineData("063", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gcz")]
         [InlineData("064", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "ciso")]
@@ -132,7 +132,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("074", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "deciso")]
         [InlineData("075", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "dax")]
         [InlineData("076", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "jso")]
-        [InlineData("077", "ps2", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "chd")]
+        // "077" ps2→chd removed: now supported via Convert-Image-Chd
         [InlineData("078", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "isodec")]
         [InlineData("079", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gcz")]
         [InlineData("080", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "ciso")]
@@ -147,7 +147,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("089", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "gdi")]
         [InlineData("090", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "dax")]
         [InlineData("091", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "jso")]
-        [InlineData("092", "ps3", ".iso,.cso,.zso,.dec.iso,.dax,.jso", "chd")]
+        // "092" ps3→chd removed: now supported via Convert-Image-Chd
 
         public void ConvertNotSupported_ImageTests(string idx, string system, string srcFormats, string convert) => convertNotSupported(system, srcFormats, convert);
 
@@ -170,7 +170,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("015", "ps2", ".cue", "deciso")]
         [InlineData("016", "ps2", ".cue", "jso")]
         [InlineData("017", "ps2", ".cue", "dax")]
-        [InlineData("018", "ps2", ".cue", "chd")]
+        // "018" ps2+cue→chd removed: now supported via Convert-Iso-Chd
         [InlineData("019", "ps1", ".cue", "iso")]
         [InlineData("020", "ps1", ".cue", "isodec")]
         [InlineData("021", "ps1", ".cue", "gcz")]
@@ -188,7 +188,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("033", "ps1", ".cue", "deciso")]
         [InlineData("034", "ps1", ".cue", "jso")]
         [InlineData("035", "ps1", ".cue", "dax")]
-        [InlineData("036", "ps1", ".cue", "chd")]
+        // "036" ps1+cue→chd removed: now supported via Convert-Iso-Chd
         [InlineData("037", "dreamcast", ".cue,.gdi", "iso")]
         [InlineData("038", "dreamcast", ".cue,.gdi", "isodec")]
         [InlineData("039", "dreamcast", ".cue,.gdi", "gcz")]
@@ -205,7 +205,7 @@ namespace NKit.Tests.Engine.Output
         [InlineData("050", "dreamcast", ".cue,.gdi", "deciso")]
         [InlineData("051", "dreamcast", ".cue,.gdi", "jso")]
         [InlineData("052", "dreamcast", ".cue,.gdi", "dax")]
-        [InlineData("053", "dreamcast", ".cue,.gdi", "chd")]
+        // "053" dreamcast+cue/gdi→chd removed: now supported via Convert-Iso-Chd
         [InlineData("054", "wiiu", ".tmd", "iso")]
         [InlineData("055", "wiiu", ".tmd", "isodec")]
         [InlineData("056", "wiiu", ".tmd", "gcz")]

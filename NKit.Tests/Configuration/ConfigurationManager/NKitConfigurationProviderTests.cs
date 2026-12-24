@@ -20,8 +20,8 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         #region Format Support Tests
 
         [Theory(DisplayName = "Nintendo systems support expected formats")]
-        [InlineData(SystemType.GameCube, new[] { "iso", "rvz", "wbfs", "ciso", "nkitiso" })]
-        [InlineData(SystemType.Wii, new[] { "iso", "rvz", "wbfs", "ciso" })]
+        [InlineData(SystemType.GameCube, new[] { "iso", "rvz", "wbfs", "ciso", "chd", "nkitiso" })]
+        [InlineData(SystemType.Wii, new[] { "iso", "rvz", "wbfs", "ciso", "chd" })]
         public void GetSupportedFormats_NintendoSystems_ReturnsExpectedFormats(SystemType systemType, string[] expectedFormats)
         {
             // Act
@@ -32,8 +32,8 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         }
 
         [Theory(DisplayName = "Sony systems support expected formats")]
-        [InlineData(SystemType.PS3, new[] { "cue", "cso", "cso2", "zso", "deciso", "iso" })]
-        [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "iso" })]
+        [InlineData(SystemType.PS3, new[] { "cue", "chd", "cso", "cso2", "zso", "deciso", "iso" })]
+        [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "chd", "iso" })]
         public void GetSupportedFormats_SonySystems_ReturnsExpectedFormats(SystemType systemType, string[] expectedFormats)
         {
             // Act
@@ -44,9 +44,9 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         }
 
         [Theory(DisplayName = "Other systems support expected formats")]
-        [InlineData(SystemType.WiiU, new[] { "app", "iso", "wux", "loadiine", "wua" })]
-        [InlineData(SystemType.Dreamcast, new[] { "cue", "gdi" })]
-        [InlineData(SystemType.PcEngine, new[] { "cue", "cso", "cso2", "zso", "iso" })]
+        [InlineData(SystemType.WiiU, new[] { "app", "iso", "wux", "chd", "loadiine", "wua" })]
+        [InlineData(SystemType.Dreamcast, new[] { "cue", "chd", "gdi" })]
+        [InlineData(SystemType.PcEngine, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" })]
         public void GetSupportedFormats_OtherSystems_ReturnsExpectedFormats(SystemType systemType, string[] expectedFormats)
         {
             // Act

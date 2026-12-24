@@ -110,6 +110,9 @@ namespace Nanook.NKit
         public const string StepExtractIso = "ExtractIso";       // ExtractIsoStep
         public const string StepExtractXBox = "ExtractXBox";     // ExtractXBoxStep
         public const string StepExtractForensic = "ExtractForensic"; // ExtractForensicStep
+        // CHD output:
+        public const string StepConvertRawChd = "ConvertRawChd"; // ConvertRawChdStep
+        public const string StepConvertIsoChd = "ConvertIsoChd"; // ConvertIsoChdStep
         // Dedupe / datastore:
         public const string StepDedupe = "Dedupe";              // DedupeStep
 

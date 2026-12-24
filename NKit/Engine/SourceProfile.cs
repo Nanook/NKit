@@ -115,7 +115,10 @@ namespace Nanook.NKit
                     {
                         case SystemType.Wii:
                         case SystemType.GameCube:
-                            config = (fmt[0] == "iso" || isLossy) ? fmt[0] : $"{fmt[0]}[nkit]"; // #6
+                            // CHD embeds the NKit header natively at 0x7C (no [nkit] variant exists).
+                            // All other non-iso, non-lossy formats get the [nkit] suffix so the routing
+                            // table can distinguish lossless NKit-stamped output from bare formats.
+                            config = (fmt[0] == "iso" || fmt[0] == ConfigSettingsConstants.FormatChd || isLossy) ? fmt[0] : $"{fmt[0]}[nkit]"; // #6
                             break;
                         case SystemType.WiiU:
                             config = (fmt[0] == "app" || fmt[0] == "tmd" || fmt[0] == "cdn") ? "apptmd" : fmt[0];

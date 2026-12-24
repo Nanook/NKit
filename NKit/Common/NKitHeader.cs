@@ -23,6 +23,8 @@ namespace Nanook.NKit
     internal class NKitHeader
     {
         private bool _isEncrypted;
+        private byte[] _indexFileData; // compressed index bytes stored in this header
+        private string _indexFileName; // original filename (e.g. "game.cue")
         public int Version { get; }
         public bool HasSize { get; }
         public bool HasCrc32 { get; }
@@ -30,11 +32,39 @@ namespace Nanook.NKit
         public bool HasSha1 { get; }
         public bool HasXxhash64 { get; }
         public HeaderKeyType KeyType { get; }
-        public bool HasExtraData { get; } //not supported yet
-        public bool HasIndexFile { get; } //not supported yet
+        public bool HasExtraData { get; }
+        // Computed from Flags so both the write constructor and the read constructor
+        // (which restores Flags from the serialised bytes) return the correct value.
+        public bool HasIndexFile => (this.Flags & HeaderFlags.IndexFile) != 0;
         public Checksums Checksums { get; set; }
         public byte[] Key { get; set; }
         public long Size { get; set; }
+
+        /// <summary>
+        /// Original index file content (CUE/GDI), stored compressed inside this header.
+        /// Set to enable the <see cref="HeaderFlags.IndexFile"/> block in <see cref="ToArray"/>.
+        /// Setting also updates <see cref="Length"/>.
+        /// </summary>
+        public byte[] IndexFileData
+        {
+            get { return _indexFileData; }
+            set
+            {
+                _indexFileData = value;
+                this.Length = computeLength();
+            }
+        }
+
+        /// <summary>Original filename of the stored index (e.g. "game.cue").</summary>
+        public string IndexFileName
+        {
+            get { return _indexFileName; }
+            set
+            {
+                _indexFileName = value;
+                this.Length = computeLength();
+            }
+        }
 
 
         public HeaderFlags Flags { get; private set; }
@@ -51,6 +81,13 @@ namespace Nanook.NKit
                 else
                     this.Flags &= ~HeaderFlags.Encrypted;
             }
+        }
+
+        private int computeLength()
+        {
+            int nameLen = (_indexFileData != null && _indexFileName != null) ? Encoding.ASCII.GetByteCount(_indexFileName) : 0;
+            int dataLen = _indexFileData?.Length ?? 0;
+            return calcHeaderSize(this.Version, this.Flags, this.Key?.Length ?? 0, nameLen, dataLen);
         }
 
         public static int GetHeaderLen(byte[] first14Bytes, int offset) => GetHeaderLen(first14Bytes, offset, out _);
@@ -73,7 +110,9 @@ namespace Nanook.NKit
 
         public byte[] ToArray()
         {
-            byte[] header = new byte[calcHeaderSize(this.Version, this.Flags, this.Key == null ? 0 : this.Key.Length)];
+            int nameLen = (_indexFileData != null && _indexFileName != null) ? System.Text.Encoding.ASCII.GetByteCount(_indexFileName) : 0;
+            int dataLen = _indexFileData?.Length ?? 0;
+            byte[] header = new byte[calcHeaderSize(this.Version, this.Flags, this.Key == null ? 0 : this.Key.Length, nameLen, dataLen)];
 
             int pos = 0;
             header.WriteString(pos, 8, $"NKIT  v{this.Version}");
@@ -127,10 +166,38 @@ namespace Nanook.NKit
                     header.Write(pos, this.Key, this.Key.Length);
                     pos += this.Key.Length;
                 }
+
+                // IndexFile block (V2 only): stores a compressed CUE/GDI for lossless round-trips.
+                // Binary layout (after Key):
+                //   [1]  filenameLen
+                //   [N]  filename  (ASCII, N = filenameLen, no null terminator)
+                //   [4]  uncompressedLen  (uint32 BE — original byte count)
+                //   [4]  compressedLen    (uint32 BE — stored byte count; == uncompressedLen means raw)
+                //   [M]  data             (M = compressedLen)
+                if ((this.Flags & HeaderFlags.IndexFile) != 0 && _indexFileData != null && _indexFileName != null)
+                {
+                    byte[] nameBytes = Encoding.ASCII.GetBytes(_indexFileName);
+                    header.Write8(pos, (byte)nameBytes.Length);
+                    pos += 1;
+                    if (nameBytes.Length > 0)
+                    {
+                        header.Write(pos, nameBytes, nameBytes.Length);
+                        pos += nameBytes.Length;
+                    }
+                    header.WriteUInt32B(pos, (uint)this.IndexFileUncompressedLen);
+                    pos += 4;
+                    header.WriteUInt32B(pos, (uint)_indexFileData.Length);
+                    pos += 4;
+                    header.Write(pos, _indexFileData, _indexFileData.Length);
+                    pos += _indexFileData.Length;
+                }
             }
 
             return header;
         }
+
+        /// <summary>Uncompressed length of the stored index file (required for decompression).</summary>
+        public int IndexFileUncompressedLen { get; set; }
 
         public NKitHeader(byte[] header, int offset)
         {
@@ -149,42 +216,67 @@ namespace Nanook.NKit
 
                 if ((flags & HeaderFlags.Size) != 0)
                 {
-                    this.Size = (long)header.ReadUInt64B(pos); //long image size
+                    this.Size = (long)header.ReadUInt64B(pos);
                     this.HasSize = true;
-                    pos += 8; //long image size
+                    pos += 8;
                 }
                 if ((flags & HeaderFlags.Crc32) != 0)
                 {
                     this.HasCrc32 = true;
                     this.Checksums.Crc = header.ReadUInt32B(pos);
-                    pos += 0x4; //Has Crc32
+                    pos += 0x4;
                 }
                 if ((flags & HeaderFlags.Md5) != 0)
                 {
                     this.HasMd5 = true;
                     this.Checksums.Md5 = header.Read(pos, 0x10);
-                    pos += 0x10; //Has MD5
+                    pos += 0x10;
                 }
                 if ((flags & HeaderFlags.Sha1) != 0)
                 {
                     this.HasSha1 = true;
                     this.Checksums.Sha1 = header.Read(pos, 0x14);
-                    pos += 0x14; //Has SHA1
+                    pos += 0x14;
                 }
                 if ((flags & HeaderFlags.Xxhash64) != 0)
                 {
                     this.HasXxhash64 = true;
                     this.Checksums.XxHash = header.ReadUInt64B(pos);
-                    pos += 0x8; //Has XXHASH64
+                    pos += 0x8;
                 }
                 if ((flags & HeaderFlags.Key) != 0)
                 {
-                    int keylen = header.Read8(pos); //Has Key + 1 byte for key len and 1 for type
+                    int keylen = header.Read8(pos);
                     pos += 1;
                     this.KeyType = (HeaderKeyType)header.Read8(pos);
                     pos += 1;
                     this.Key = header.Read(pos, keylen);
                     pos += keylen;
+                }
+
+                // IndexFile block: filenameLen(1) + filename(N) + uncompressedLen(4BE) + compressedLen(4BE) + data(M)
+                if ((flags & HeaderFlags.IndexFile) != 0 && pos < offset + this.Length - 9)
+                {
+                    int nameLen = header.Read8(pos);
+                    pos += 1;
+                    if (nameLen > 0 && pos + nameLen <= offset + this.Length)
+                    {
+                        _indexFileName = Encoding.ASCII.GetString(header, pos, nameLen);
+                        pos += nameLen;
+                    }
+                    if (pos + 8 <= offset + this.Length)
+                    {
+                        int uncompLen  = (int)header.ReadUInt32B(pos);
+                        pos += 4;
+                        int compLen    = (int)header.ReadUInt32B(pos);
+                        pos += 4;
+                        this.IndexFileUncompressedLen = uncompLen;
+                        if (compLen > 0 && pos + compLen <= offset + this.Length)
+                        {
+                            _indexFileData = header.Read(pos, compLen);
+                            pos += compLen;
+                        }
+                    }
                 }
             }
         }
@@ -201,7 +293,6 @@ namespace Nanook.NKit
             IsEncrypted = isEncrypted;
             KeyType = keyType;
             HasExtraData = hasExtraData;
-            HasIndexFile = hasIndexFile;
 
             HeaderFlags flags = 0;
             if (hasSize)
@@ -226,24 +317,26 @@ namespace Nanook.NKit
             this.Length = calcHeaderSize(this.Version, this.Flags, keyLen);
         }
 
-        private static int calcHeaderSize(int version, HeaderFlags flags, int keyLen)
+        private static int calcHeaderSize(int version, HeaderFlags flags, int keyLen, int indexFileNameLen = 0, int indexFileDataLen = 0)
         {
             int hdrSize = 0x8; //NKitHdr+ver
 
             if (version >= 2)
                 hdrSize += 0x2 + 0x2; //HdrSize + bits
             if ((flags & HeaderFlags.Size) != 0)
-                hdrSize += 0x8; //long image size
+                hdrSize += 0x8;
             if ((flags & HeaderFlags.Crc32) != 0)
-                hdrSize += 0x4; //Has Crc32
+                hdrSize += 0x4;
             if ((flags & HeaderFlags.Md5) != 0)
-                hdrSize += 0x10; //Has MD5
+                hdrSize += 0x10;
             if ((flags & HeaderFlags.Sha1) != 0)
-                hdrSize += 0x14; //Has SHA1
+                hdrSize += 0x14;
             if ((flags & HeaderFlags.Xxhash64) != 0)
-                hdrSize += 0x8; //Has XXHASH64
+                hdrSize += 0x8;
             if ((flags & HeaderFlags.Key) != 0)
                 hdrSize += keyLen + 2; //Has Key + 1 byte for key len and 1 for type
+            if ((flags & HeaderFlags.IndexFile) != 0 && indexFileDataLen > 0)
+                hdrSize += 1 + indexFileNameLen + 4 + 4 + indexFileDataLen; // nameLen(1) + name(N) + uncompLen(4) + compLen(4) + data(M)
             return hdrSize;
         }
 

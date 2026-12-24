@@ -174,6 +174,16 @@ namespace NKit.Ui.Services
                     case WuaFormatConfiguration wua:
                         settings.ConvertParallelism = wua.Parallelism.ToString();
                         break;
+
+                    case ChdFormatConfiguration chd:
+                        // Store the first codec as ConvertEncoding (or the joined list for multi-codec)
+                        settings.ConvertEncoding = chd.Codecs != null && chd.Codecs.Length > 0
+                            ? string.Join(",", chd.Codecs)
+                            : ConfigSettingsConstants.ChdDefaultCodecs;
+                        settings.ConvertLevel = chd.CompressionLevel.ToString();
+                        settings.ConvertBlockSize = ConfigSettingsFormatParser.ParseBlockSizeToString(chd.BlockSizeBytes);
+                        settings.ConvertParallelism = chd.Parallelism.ToString();
+                        break;
                 }
             }
             catch (Exception)
@@ -265,6 +275,12 @@ namespace NKit.Ui.Services
                 ConfigSettingsConstants.FormatWua => ConfigSettingsFormatGenerator.GenerateWuaFormatString(
                     int.TryParse(settings.ConvertParallelism, out int wuaPar) ? wuaPar : null),
 
+                ConfigSettingsConstants.FormatChd => ConfigSettingsFormatGenerator.GenerateChdFormatString(
+                    codecs:      settings.ConvertEncoding,
+                    level:       settings.ConvertLevel,
+                    blockSize:   settings.ConvertBlockSize,
+                    parallelism: settings.ConvertParallelism),
+
                 // For simple formats without parameters, return just the format name
                 ConfigSettingsConstants.FormatIso or
                 ConfigSettingsConstants.FormatApp or
@@ -299,6 +315,15 @@ namespace NKit.Ui.Services
              || baseFormat == ConfigSettingsConstants.FormatWua
              || baseFormat == ConfigSettingsConstants.FormatLoadiine)
                 return baseFormat;
+
+            // CHD as indexed format (CUE/CCD/GDI → CHD) uses the same level/blocksize/parallelism
+            // settings as single-format CHD.
+            if (baseFormat == ConfigSettingsConstants.FormatChd)
+                return ConfigSettingsFormatGenerator.GenerateChdFormatString(
+                    codecs:      settings.ConvertEncoding,
+                    level:       settings.ConvertLevel,
+                    blockSize:   settings.ConvertBlockSize,
+                    parallelism: settings.ConvertParallelism);
 
             return settings.ConvertIndexedFormat;
         }

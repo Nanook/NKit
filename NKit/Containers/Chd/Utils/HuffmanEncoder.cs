@@ -86,12 +86,16 @@ namespace Nanook.NKit.Chd
             for (int i = 0; i < huffnode.Length; i++) //memset(m_huffnode, 0, m_numcodes * sizeof(m_huffnode[0]));
                 huffnode[i] = new Node();
 
+            // Use a SEPARATE working list so that huffnode[0..numcodes-1] retains the
+            // original per-symbol leaf nodes throughout the build.  The original C code
+            // used a pointer list; using huffnode[0..listitems-1] as both list and node
+            // array corrupts the symbol-to-node mapping during sort/insertion.
+            Node[] workList = new Node[numcodes];
             int listitems = 0;
             for (int curcode = 0; curcode < numcodes; curcode++)
             {
                 if (datahisto[curcode] != 0)
                 {
-                    huffnode[listitems++] = huffnode[curcode]; //copy ref
                     huffnode[curcode].count = datahisto[curcode];
                     huffnode[curcode].bits = (uint)curcode;
 
@@ -99,29 +103,21 @@ namespace Nanook.NKit.Chd
                     huffnode[curcode].weight = (uint)((ulong)datahisto[curcode] * (ulong)totalweight / (ulong)totaldata);
                     if (huffnode[curcode].weight == 0)
                         huffnode[curcode].weight = 1;
+
+                    workList[listitems++] = huffnode[curcode];
                 }
             }
 
-#if DEBUG
-            Debug.WriteLine("Pre-sort:");
-            for (int i = 0; i < listitems; i++)
-                Debug.WriteLine($"weight: {huffnode[i].weight} code: {huffnode[i].bits}");
-#endif
             // sort the list by weight, largest weight first
-            Array.Sort(huffnode, 0, listitems, _treeSorter); //qsort(&list[0], listitems, sizeof(list[0]), tree_node_compare);
-#if DEBUG
-            Debug.WriteLine("Post-sort:");
-            for (int i = 0; i < listitems; i++)
-                Debug.WriteLine($"weight: {huffnode[i].weight} code: {huffnode[i].bits}");
-            Debug.WriteLine("===================");
-#endif
+            Array.Sort(workList, 0, listitems, _treeSorter);
+
             // now build the tree
             uint nextalloc = numcodes;
             while (listitems > 1)
             {
                 // remove lowest two items
-                Node node1 = huffnode[--listitems];
-                Node node0 = huffnode[--listitems];
+                Node node1 = workList[--listitems];
+                Node node0 = workList[--listitems];
 
                 // create new node
                 Node newnode = huffnode[nextalloc++];
@@ -133,14 +129,14 @@ namespace Nanook.NKit.Chd
                 int curitem;
                 for (curitem = 0; curitem < listitems; curitem++)
                 {
-                    if (newnode.weight > huffnode[curitem].weight)
+                    if (newnode.weight > workList[curitem].weight)
                     {
-                        for (int i = listitems - 1; i >= curitem; i--) //memmove(&list[curitem + 1], huffnode[curitem], (listitems - curitem) * sizeof(list[0]));
-                            huffnode[i + 1] = huffnode[i];
+                        for (int i = listitems - 1; i >= curitem; i--)
+                            workList[i + 1] = workList[i];
                         break;
                     }
                 }
-                huffnode[curitem] = newnode;
+                workList[curitem] = newnode;
                 listitems++;
             }
 

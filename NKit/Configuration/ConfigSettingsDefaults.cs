@@ -73,7 +73,7 @@ namespace Nanook.NKit.Configuration
                 "gdi" => "gdi",
                 "cue" => "cue:split:bin:bin:sub",
                 "nkitiso" => "nkitiso",
-                _ => GetFullDefaultFormat(systemType)
+                ConfigSettingsConstants.FormatChd => $"{ConfigSettingsConstants.FormatChd}:{ConfigSettingsConstants.ChdDefaultCodecs}:{ConfigSettingsConstants.ChdDefaultLevel}:{ConfigSettingsConstants.ChdDefaultBlockSize}:{ConfigSettingsConstants.ChdDefaultParallelism}",                _ => GetFullDefaultFormat(systemType)
             };
         }
 
@@ -294,9 +294,14 @@ namespace Nanook.NKit.Configuration
         {
             return format switch
             {
-                ConfigSettingsConstants.FormatRvz or ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso => true,
+                ConfigSettingsConstants.FormatRvz or ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso or ConfigSettingsConstants.FormatChd => true,
                 _ => false
             };
+        }
+
+        public static bool IsChdCodecsSupported(string format)
+        {
+            return format?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd;
         }
         public static bool IsLevelsSupported(string format, string encoding)
         {
@@ -304,6 +309,7 @@ namespace Nanook.NKit.Configuration
             {
                 ConfigSettingsConstants.FormatRvz => encoding == ConfigSettingsConstants.EncodingZStd || encoding == ConfigSettingsConstants.EncodingLzma,
                 ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso => true,
+                ConfigSettingsConstants.FormatChd => encoding?.ToLowerInvariant() != ConfigSettingsConstants.EncodingNone,  // CHD supports levels 0–9 for all codecs except none
                 _ => false
             };
         }

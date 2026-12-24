@@ -212,6 +212,26 @@ namespace Nanook.NKit.Configuration
     }
 
     /// <summary>
+    /// Configuration for CHD format (Compressed Hunks of Data).
+    /// Config string syntax: chd[:codecs[:level[:blocksize[:parallelism]]]]
+    /// Codec names match chdman FourCC names (comma-separated, up to 4).
+    /// E.g. "chd", "chd:zstd", "chd:zstd:9:1mb:4"
+    /// </summary>
+    public class ChdFormatConfiguration
+    {
+        public string FormatType => ConfigSettingsConstants.FormatChd;
+        /// <summary>Comma-separated codec names. Default "zstd".</summary>
+        public string[] Codecs { get; set; } = new string[] { ConfigSettingsConstants.ChdCodecZstd };
+        /// <summary>Compression level 0–9 (NKit scale). Default 9.</summary>
+        public int CompressionLevel { get; set; } = ConfigSettingsConstants.ChdDefaultLevel;
+        /// <summary>Block size in bytes (chdman calls this "hunk size"). Default 1 MiB.</summary>
+        public int BlockSizeBytes { get; set; } = 1024 * 1024;
+        /// <summary>Parallel compression workers. Default 4.</summary>
+        public int Parallelism { get; set; } = ConfigSettingsConstants.ChdDefaultParallelism;
+        public List<string> Warnings { get; set; } = new List<string>();
+    }
+
+    /// <summary>
     /// Configuration for GDI format
     /// </summary>
     public class GdiFormatConfiguration

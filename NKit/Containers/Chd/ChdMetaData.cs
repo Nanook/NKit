@@ -163,6 +163,12 @@ namespace Nanook.NKit.Chd
             else
                 this.MediaType = MediaType.Unknown; //not supported
 
+            // A CHD that carries only unrecognised metadata tags (e.g. the NKIT tag written by
+            // ConvertRawChdStep) produces an empty Tracks list.  Null it out so every caller
+            // that tests `Tracks == null` correctly treats this as a raw (non-CD) CHD.
+            if (this.Tracks.Count == 0)
+                this.Tracks = null;
+
             if (mode2)
                 this.CdDiscType = CdType.Cdxa;
             else if (cdda && !mode1)

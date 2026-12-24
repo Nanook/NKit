@@ -199,6 +199,14 @@ namespace Nanook.NKit.Steps.Shared
                 if (Context.ImageInfo.StepImageInfo.CustomChecksums != null &&
                     (Context.StepInfo.VerifyMethod == VerifyMethod.InChecksums || Context.StepInfo.VerifyMethod == VerifyMethod.DataStore))
                     Context.Result.InFileParts = new Parts(Context.ImageInfo.StepImageInfo.CustomChecksums);
+                // Fallback for InChecksums when streaming verify is unavailable (e.g. raw CHDs):
+                // IImage.Setup() populates StepImageInfo.Checksums from _iso.NKitHeader?.Checksums.Clone().
+                // NKIT checksums carry CRC32+MD5+SHA1+XXHash64 (Count≥2); the CHD rawsha1 alone is Count=1.
+                // Using Count≥2 selects NKIT-sourced checksums for dat verification.
+                else if (Context.StepInfo.VerifyMethod == VerifyMethod.InChecksums &&
+                         Context.ImageInfo.StepImageInfo.Checksums != null &&
+                         Context.ImageInfo.StepImageInfo.Checksums.Count >= 2)
+                    Context.Result.InFileParts = new Parts(Context.ImageInfo.StepImageInfo.Checksums);
                 else if (InChkStream != null)
                 {
                     //set crc info from scan (In crcing is turned off when Full Scan is on to save cpu)
@@ -257,6 +265,18 @@ namespace Nanook.NKit.Steps.Shared
             //if (Context.StepInfo.CreateOutChecksum)
             Context.Result.OutFileParts = this.OutStream.GetAllParts();
             Context.Result.OutPath = this.OutStream.BasePath;
+
+            // Pre-set ResultCrc from InFileParts if available, so the step-completion progress line
+            // shows the right CRC before NKitVerify.Verify() (which runs later in StepComplete).
+            // For a CHD DatLookup verify step, InFileParts = NKitHeader checksums (encrypted source
+            // CRC) which matches what the dat was matched against, keeping both steps consistent.
+            if (Context.StepInfo.VerifyMethod != VerifyMethod.NoVerify &&
+                Context.Result.InFileParts != null && Context.Result.InFileParts.Count() > 0)
+            {
+                IPart firstPart = Context.Result.InFileParts.FirstOrDefault();
+                if (firstPart?.Checksums?.HasCrc ?? false)
+                    Context.Result.ResultCrc = firstPart.Checksums.Crc;
+            }
 
             //check the file/folder outputs are valid
             if (Context.StepInfo.OutputType == OutputType.Image)

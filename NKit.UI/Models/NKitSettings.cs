@@ -746,7 +746,21 @@ public class NKitSettings : ReactiveObject
     public string ConvertIndexedFormat
     {
         get => _convertIndexedFormat;
-        set => this.RaiseAndSetIfChanged(ref _convertIndexedFormat, value);
+        set
+        {
+            if (_convertIndexedFormat != value)
+            {
+                this.RaiseAndSetIfChanged(ref _convertIndexedFormat, value);
+                // Update available options so indexed CHD can populate Level/BlockSize/Parallelism.
+                // Apply format-specific defaults (e.g. CHD defaults level/blocksize) the same way
+                // the single format does, so the shared sub-option fields are initialised correctly.
+                if (!_suppressPropertyChangeEvents && !string.IsNullOrEmpty(value))
+                {
+                    UpdateAvailableOptions();
+                    ApplyDefaultsForFormat(value);
+                }
+            }
+        }
     }
 
     public string ConvertEncoding
@@ -1187,12 +1201,32 @@ public class NKitSettings : ReactiveObject
 
         try
         {
-            // Get the default format string for this format and system
+            // Get the default format string for this format and system.
             string defaultFormatString = ConfigSettingsDefaults.GetFullDefaultFormat(System, format);
             if (!string.IsNullOrEmpty(defaultFormatString))
             {
-                // Use ConfigurationMappingService to apply all the defaults
-                ConfigurationMappingService.MapFromConvertFormat(defaultFormatString, this, suppressEvents: true);
+                // Save format name backing fields before calling MapFromConvertFormat.
+                // ApplyDefaultsForFormat must only populate sub-option defaults
+                // (level, block size, parallelism, encoding, etc.) — it must never
+                // overwrite the format names the user has explicitly selected.
+                // We also suppress events to prevent re-entrant UpdateAvailableOptions /
+                // ApplyDefaultsForFormat calls triggered by the setters inside
+                // MapFromConvertFormat.
+                string savedSingle = _convertSingleFormat;
+                string savedIndexed = _convertIndexedFormat;
+                bool wasSuppressed = _suppressPropertyChangeEvents;
+                _suppressPropertyChangeEvents = true;
+                try
+                {
+                    ConfigurationMappingService.MapFromConvertFormat(defaultFormatString, this, suppressEvents: true);
+                }
+                finally
+                {
+                    _suppressPropertyChangeEvents = wasSuppressed;
+                    // Restore user-selected format names unconditionally.
+                    _convertSingleFormat = savedSingle;
+                    _convertIndexedFormat = savedIndexed;
+                }
             }
         }
         catch
@@ -1254,7 +1288,15 @@ public class NKitSettings : ReactiveObject
             {
                 _availableLevels.Clear();
                 _availableLevels.AddRange(levels);
-                // Debug.WriteLine($"[NKitSettings] Updated AvailableLevels: [{string.Join(", ", _availableLevels)}]");
+                // If the current level is no longer in the valid range (e.g. switching from
+                // ZStd level 19 to CHD max level 9), apply a sensible default.
+                if (!string.IsNullOrEmpty(ConvertLevel) && _availableLevels.Count > 0 && !_availableLevels.Contains(ConvertLevel))
+                {
+                    string defaultLevel = ConvertSingleFormat?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd
+                        ? ConfigSettingsConstants.ChdDefaultLevel.ToString()
+                        : (_availableLevels.Count > 1 ? _availableLevels[_availableLevels.Count / 2] : _availableLevels[0]);
+                    ConvertLevel = _availableLevels.Contains(defaultLevel) ? defaultLevel : _availableLevels[0];
+                }
                 if (!_suppressPropertyChangeEvents)
                     this.RaisePropertyChanged(nameof(AvailableLevels));
             }
@@ -1263,6 +1305,13 @@ public class NKitSettings : ReactiveObject
             {
                 _availableBlockSizes.Clear();
                 _availableBlockSizes.AddRange(blockSizes);
+                // Reset block size if out of range for the new format.
+                if (!string.IsNullOrEmpty(ConvertBlockSize) && _availableBlockSizes.Count > 0 && !_availableBlockSizes.Contains(ConvertBlockSize))
+                {
+                    ConvertBlockSize = ConvertSingleFormat?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd
+                        ? ConfigSettingsConstants.ChdDefaultBlockSize
+                        : _availableBlockSizes[0];
+                }
                 if (!_suppressPropertyChangeEvents)
                     this.RaisePropertyChanged(nameof(AvailableBlockSizes));
             }
@@ -1290,6 +1339,11 @@ public class NKitSettings : ReactiveObject
             // Debug.WriteLine($"[NKitSettings] Skipping default level - missing format or encoding");
             return;
         }
+
+        // CHD uses a unified 0–9 level scale across all codecs. Switching codec must not
+        // reset the compression level — the user's choice should persist.
+        if (ConvertSingleFormat.ToLowerInvariant() == ConfigSettingsConstants.FormatChd)
+            return;
 
         try
         {

@@ -88,6 +88,43 @@ namespace Nanook.NKit.Configuration
         public const string FormatNkitIsoAlias = "nkit.iso"; // legacy alias, accepted by parser
 
         public const string FormatXiso = "xiso";
+        public const string FormatChd = "chd";
+
+        // ======= CHD Codec Names (chdman FourCC names) =======
+
+        public const string ChdCodecLzma = "lzma";
+        public const string ChdCodecZlib = "zlib";
+        public const string ChdCodecZstd = "zstd";
+        public const string ChdCodecHuff = "huff";
+        public const string ChdCodecFlac = "flac";
+        public const string ChdCodecNone = "none";
+
+        // CD-compound codecs (future use — accepted but mapped to raw equivalents for now)
+        public const string ChdCodecCdLzma = "cdlz";
+        public const string ChdCodecCdZlib = "cdzl";
+        public const string ChdCodecCdFlac = "cdfl";
+
+        // All codec names accepted by the parser
+        public static readonly string[] ChdSupportedCodecs = new string[]
+        {
+            ChdCodecLzma, ChdCodecZlib, ChdCodecZstd,
+            ChdCodecHuff, ChdCodecFlac, ChdCodecNone,
+            ChdCodecCdLzma, ChdCodecCdZlib, ChdCodecCdFlac
+        };
+
+        // Level 0–9 (NKit-normalised; maps to codec-specific ranges internally)
+        public const int ChdMinLevel       = 0;
+        public const int ChdMaxLevel       = 9;
+        public const int ChdDefaultLevel   = 9;
+
+        // Block size defaults (NKit terminology; chdman calls this "hunk size")
+        public const string ChdDefaultBlockSize = "1mb";   // largest available — best for large ISO images
+
+        public const int ChdDefaultParallelism = 4;
+        public const int ChdMaxParallelism      = 32;
+
+        // Default codec — ZSTD gives the best speed/ratio balance for ISO images
+        public const string ChdDefaultCodecs = "zstd";
 
         // ======= Display Format Names =======
 
@@ -110,6 +147,7 @@ namespace Nanook.NKit.Configuration
         public const string DisplayFormatWua = "WUA";
         public const string DisplayFormatNkitIso = "NKit ISO";
         public const string DisplayFormatXiso = "XISO";
+        public const string DisplayFormatChd = "CHD";
 
         // ======= Encoding Types =======
 
@@ -232,6 +270,7 @@ namespace Nanook.NKit.Configuration
             FormatGdi => DisplayFormatGdi,
             FormatNkitIso => DisplayFormatNkitIso,
             FormatNkitIsoAlias => DisplayFormatNkitIso, // legacy alias
+            FormatChd => DisplayFormatChd,
             _ => format?.ToUpper() ?? ""
         };
 
@@ -255,6 +294,7 @@ namespace Nanook.NKit.Configuration
             DisplayFormatCue => FormatCue,
             DisplayFormatGdi => FormatGdi,
             DisplayFormatNkitIso => FormatNkitIso,
+            DisplayFormatChd => FormatChd,
             _ => display?.ToLower() ?? ""
         };
 

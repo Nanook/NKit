@@ -12,13 +12,6 @@ namespace Nanook.NKit.Chd
 
     internal static class ChdReaders
     {
-        private static byte[] _lzmaProperties;
-
-        static ChdReaders()
-        {
-            _lzmaProperties = new byte[] { 0x5d, 0x80, 0x49, 0, 0 };
-        }
-
         internal static ChdDecompress Get(ChdCodecType type)
         {
             switch (type)
@@ -63,7 +56,17 @@ namespace Nanook.NKit.Chd
         internal static ChdError Lzma(byte[] buffIn, int buffInLength, byte[] buffOut, int buffOutLength, ChdCodec codec) => Lzma(buffIn, 0, buffInLength, buffOut, buffOutLength, codec);
         private static ChdError Lzma(byte[] buffIn, int buffInStart, int compsize, byte[] buffOut, int buffOutLength, ChdCodec codec)
         {
-            using (LzmaBlock block = new LzmaBlock(new CompressionOptions() { BlockSize = buffOutLength, InitProperties = _lzmaProperties }))
+            // Compute LZMA InitProperties from the decompressed block size.
+            // Dictionary size = buffOutLength: for non-CD hunks this is the full hunk (e.g. 19584);
+            // for cdlz this is frames×2352 (e.g. 18816).  Using buffOutLength ensures the
+            // properties always match whatever GrindCore used at compression time.
+            byte[] props = new byte[5];
+            props[0] = 0x5d; // lc=3, lp=0, pb=2 (standard LZMA)
+            props[1] = (byte)(buffOutLength         & 0xFF);
+            props[2] = (byte)((buffOutLength >>  8) & 0xFF);
+            props[3] = (byte)((buffOutLength >> 16) & 0xFF);
+            props[4] = (byte)((buffOutLength >> 24) & 0xFF);
+            using (LzmaBlock block = new LzmaBlock(new CompressionOptions() { BlockSize = buffOutLength, InitProperties = props }))
             {
                 if (block.Decompress(buffIn, buffInStart, compsize, buffOut, 0, ref buffOutLength) != CompressionResultCode.Success)
                     return ChdError.CHDERR_INVALID_DATA;

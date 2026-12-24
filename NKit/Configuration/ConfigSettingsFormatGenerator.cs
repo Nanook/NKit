@@ -128,6 +128,24 @@ namespace Nanook.NKit.Configuration
 
         // ======= End WUA Format Generation =======
 
+        // ======= CHD Format Generation =======
+
+        /// <summary>
+        /// Generates a CHD configuration string.
+        /// Format: chd[:codecs[:level[:blocksize[:parallelism]]]]
+        /// codecs is a comma-separated list of codec names (e.g. "lzma,zlib").
+        /// </summary>
+        public static string GenerateChdFormatString(string codecs = null, string level = null, string blockSize = null, string parallelism = null)
+        {
+            codecs ??= ConfigSettingsConstants.ChdDefaultCodecs;
+            level ??= ConfigSettingsConstants.ChdDefaultLevel.ToString();
+            blockSize ??= ConfigSettingsConstants.ChdDefaultBlockSize;
+            parallelism ??= ConfigSettingsConstants.ChdDefaultParallelism.ToString();
+            return $"{ConfigSettingsConstants.FormatChd}:{codecs}:{level}:{blockSize}:{parallelism}";
+        }
+
+        // ======= End CHD Format Generation =======
+
         // ======= Extract Configuration Generation =======
 
         /// <summary>

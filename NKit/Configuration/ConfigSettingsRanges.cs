@@ -29,6 +29,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PS3 or SystemType.PS1 or SystemType.PS2 or SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD or SystemType.Default => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatChd,  // CHD from CUE/CCD/GDI sources uses Convert-Iso-Chd (CD CHD with track metadata)
                 },
 
                 SystemType.Dreamcast => new[]
@@ -61,6 +62,34 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatWua
                 };
 
+            // ISO9660 systems (PS1/PS2/PS3/Saturn/etc.): CHD appears in both the single (image)
+            // and indexed (CUE/CCD) dropdowns because Convert-Image-Chd and Convert-Iso-Chd both
+            // exist in the routing table.  Explicitly include CHD here rather than letting it be
+            // subtracted away by "GetSupportedFormats - GetSupportedDualIndexFormats".
+            if (systemType == SystemType.PS1 || systemType == SystemType.PS2 ||
+                systemType == SystemType.PcEngine || systemType == SystemType.CDi ||
+                systemType == SystemType.Saturn || systemType == SystemType.SegaCD ||
+                systemType == SystemType.Default)
+                return new[]
+                {
+                    ConfigSettingsConstants.FormatChd,
+                    ConfigSettingsConstants.FormatCso,
+                    ConfigSettingsConstants.FormatCso2,
+                    ConfigSettingsConstants.FormatZso,
+                    ConfigSettingsConstants.FormatIso
+                };
+
+            if (systemType == SystemType.PS3)
+                return new[]
+                {
+                    ConfigSettingsConstants.FormatChd,
+                    ConfigSettingsConstants.FormatCso,
+                    ConfigSettingsConstants.FormatCso2,
+                    ConfigSettingsConstants.FormatZso,
+                    ConfigSettingsConstants.FormatDecIso,
+                    ConfigSettingsConstants.FormatIso
+                };
+
             // All other systems: single = all supported minus the dual-index formats
             List<string> allFormats = GetSupportedFormats(systemType).ToList();
             IReadOnlyList<string> dualIndexFormats = GetSupportedDualIndexFormats(systemType);
@@ -83,6 +112,7 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatRvz,
                     ConfigSettingsConstants.FormatWbfs,
                     ConfigSettingsConstants.FormatCiso,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatNkitIso
                 },
 
@@ -91,12 +121,14 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatIso,
                     ConfigSettingsConstants.FormatRvz,
                     ConfigSettingsConstants.FormatWbfs,
-                    ConfigSettingsConstants.FormatCiso
+                    ConfigSettingsConstants.FormatCiso,
+                    ConfigSettingsConstants.FormatChd
                 },
 
                 SystemType.PS1 or SystemType.PS2 or SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD or SystemType.Default => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
                     ConfigSettingsConstants.FormatZso,
@@ -106,6 +138,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PS3 => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
                     ConfigSettingsConstants.FormatZso,
@@ -118,6 +151,7 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
                     ConfigSettingsConstants.FormatZso,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatIso
                 },
 
@@ -125,6 +159,7 @@ namespace Nanook.NKit.Configuration
                 {
                     ConfigSettingsConstants.FormatIso,
                     ConfigSettingsConstants.FormatXiso,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
                     ConfigSettingsConstants.FormatZso
@@ -135,6 +170,7 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatApp,
                     ConfigSettingsConstants.FormatIso,
                     ConfigSettingsConstants.FormatWux,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatLoadiine,
                     ConfigSettingsConstants.FormatWua
                 },
@@ -142,6 +178,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.Dreamcast => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatGdi
                 },
 
@@ -187,6 +224,7 @@ namespace Nanook.NKit.Configuration
                 ConfigSettingsConstants.FormatCso or
                 ConfigSettingsConstants.FormatCso2 or
                 ConfigSettingsConstants.FormatZso => GetCsoBlockSizes(),
+                ConfigSettingsConstants.FormatChd => GetChdBlockSizes(),
 
                 // Formats that don't use block sizes (uncompressed formats)
                 ConfigSettingsConstants.FormatCue or
@@ -224,6 +262,41 @@ namespace Nanook.NKit.Configuration
                 SystemType.Saturn or SystemType.SegaCD or SystemType.PS1 or SystemType.PS2 => GetCsoBlockSizes(), // 2KB minimum for any compression
 
                 _ => GetRvzBlockSizes() // Safe default for unknown systems
+            };
+        }
+
+        /// <summary>
+        /// Gets supported block sizes for CHD format (4KB minimum, chdman-compatible)
+        /// </summary>
+        public static IReadOnlyList<string> GetChdBlockSizes()
+        {
+            return new[]
+            {
+                ConfigSettingsConstants.BlockSize4kb,
+                ConfigSettingsConstants.BlockSize8kb,
+                ConfigSettingsConstants.BlockSize16kb,
+                ConfigSettingsConstants.BlockSize32kb,
+                ConfigSettingsConstants.BlockSize64kb,
+                ConfigSettingsConstants.BlockSize128kb,
+                ConfigSettingsConstants.BlockSize256kb,
+                ConfigSettingsConstants.BlockSize512kb,
+                ConfigSettingsConstants.BlockSize1mb
+            };
+        }
+
+        /// <summary>
+        /// Gets the available CHD codec options for the UI codec dropdown.
+        /// Values are the canonical codec strings passed to the format generator.
+        /// </summary>
+        public static IReadOnlyList<string> GetChdCodecs()
+        {
+            return new[]
+            {
+                ConfigSettingsConstants.ChdCodecZstd,
+                ConfigSettingsConstants.ChdCodecZlib,
+                ConfigSettingsConstants.ChdCodecLzma,
+                $"{ConfigSettingsConstants.ChdCodecZlib},{ConfigSettingsConstants.ChdCodecLzma}",
+                $"{ConfigSettingsConstants.ChdCodecZstd},{ConfigSettingsConstants.ChdCodecZlib},{ConfigSettingsConstants.ChdCodecLzma}"
             };
         }
 
@@ -353,6 +426,10 @@ namespace Nanook.NKit.Configuration
                     case ConfigSettingsConstants.FormatCso:
                     case ConfigSettingsConstants.FormatCso2:
                         return GetZlibLevels();
+
+                    case ConfigSettingsConstants.FormatChd:
+                        // CHD uses a 0–9 NKit-normalised scale (all codecs except none)
+                        return Enumerable.Range(ConfigSettingsConstants.ChdMinLevel, ConfigSettingsConstants.ChdMaxLevel - ConfigSettingsConstants.ChdMinLevel + 1).ToArray();
 
                     // Formats that don't support compression
                     case ConfigSettingsConstants.FormatIso:

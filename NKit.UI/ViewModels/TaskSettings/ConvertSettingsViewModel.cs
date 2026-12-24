@@ -23,6 +23,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
         public ObservableCollection<string> AvailableFormats { get; } = new();
         public ObservableCollection<string> AvailableIndexFormats { get; } = new();
         public ObservableCollection<RvzEncodingType> AvailableEncodings { get; } = new();
+        public ObservableCollection<string> AvailableChdCodecs { get; } = new();
         // ViewModel's own collections for stable ComboBox binding
         public ObservableCollection<string> AvailableLevels { get; } = new();
         public ObservableCollection<string> AvailableBlockSizes { get; } = new();
@@ -45,6 +46,9 @@ namespace NKit.Ui.ViewModels.TaskSettings
             // Load static collections once
             foreach (RvzEncodingType encoding in ConfigSettingsRanges.GetRvzEncodingTypes())
                 AvailableEncodings.Add(encoding);
+
+            foreach (string codec in ConfigSettingsRanges.GetChdCodecs())
+                AvailableChdCodecs.Add(codec);
 
             foreach (string type in ConfigSettingsRanges.GetCueTypes())
                 AvailableCueTypes.Add(type);
@@ -84,10 +88,14 @@ namespace NKit.Ui.ViewModels.TaskSettings
                 case nameof(Settings.ConvertSingleFormat):
                     NotifyVisibilityProperties();
                     NotifyDynamicCollectionProperties();
-                    // Force UI update for all selections after format changes with delay
+                    // Re-fire after ApplyDefaultsForFormat has set ConvertEncoding/Level/BlockSize
+                    // (it uses suppressEvents:true so the ViewModel doesn't hear about those changes).
                     Task.Run(async () =>
                     {
                         await Task.Delay(1);
+                        NotifyVisibilityProperties();
+                        NotifyDynamicCollectionProperties();
+                        this.RaisePropertyChanged(nameof(SelectedChdCodec));
                         this.RaisePropertyChanged(nameof(SelectedLevel));
                         this.RaisePropertyChanged(nameof(SelectedBlockSize));
                         this.RaisePropertyChanged(nameof(SelectedParallelism));
@@ -95,12 +103,34 @@ namespace NKit.Ui.ViewModels.TaskSettings
                     });
                     break;
 
-                case nameof(Settings.ConvertEncoding):
+                case nameof(Settings.ConvertIndexedFormat):
+                    // Visibility of CUE sub-options (Type/Binary/Audio) depends on the indexed
+                    // format, as do Level/BlockSize/Parallelism when indexed format is CHD.
+                    // Also update collections: indexed CHD needs CHD block-sizes/levels available.
                     NotifyVisibilityProperties();
-                    // Force UI update for level selection after encoding changes with delay
+                    NotifyDynamicCollectionProperties();
                     Task.Run(async () =>
                     {
                         await Task.Delay(1);
+                        NotifyVisibilityProperties();
+                        NotifyDynamicCollectionProperties();
+                        this.RaisePropertyChanged(nameof(SelectedChdCodec));
+                        this.RaisePropertyChanged(nameof(SelectedLevel));
+                        this.RaisePropertyChanged(nameof(SelectedBlockSize));
+                        this.RaisePropertyChanged(nameof(SelectedParallelism));
+                        this.RaisePropertyChanged(nameof(SelectedCueType));
+                        this.RaisePropertyChanged(nameof(SelectedBinaryExtension));
+                        this.RaisePropertyChanged(nameof(SelectedAudioExtension));
+                    });
+                    break;
+
+                case nameof(Settings.ConvertEncoding):
+                    NotifyVisibilityProperties();
+                    // Force UI update for level and codec selection after encoding changes with delay
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(1);
+                        this.RaisePropertyChanged(nameof(SelectedChdCodec));
                         this.RaisePropertyChanged(nameof(SelectedLevel));
                     });
                     break;
@@ -206,6 +236,11 @@ namespace NKit.Ui.ViewModels.TaskSettings
             this.RaisePropertyChanged(nameof(IsCueTypeVisible));
             this.RaisePropertyChanged(nameof(IsBinaryExtensionVisible));
             this.RaisePropertyChanged(nameof(IsAudioExtensionVisible));
+            this.RaisePropertyChanged(nameof(IsIndexedLevelVisible));
+            this.RaisePropertyChanged(nameof(IsIndexedBlockSizeVisible));
+            this.RaisePropertyChanged(nameof(IsIndexedParallelismVisible));
+            this.RaisePropertyChanged(nameof(IsChdCodecVisible));
+            this.RaisePropertyChanged(nameof(IsIndexedChdCodecVisible));
         }
 
         private void NotifyDynamicCollectionProperties()
@@ -232,6 +267,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
             this.RaisePropertyChanged(nameof(SelectedSingleFormat));
             this.RaisePropertyChanged(nameof(SelectedIndexFormat));
             this.RaisePropertyChanged(nameof(SelectedEncoding));
+            this.RaisePropertyChanged(nameof(SelectedChdCodec));
             this.RaisePropertyChanged(nameof(SelectedLevel));
             this.RaisePropertyChanged(nameof(SelectedBlockSize));
             this.RaisePropertyChanged(nameof(SelectedParallelism));
@@ -330,6 +366,24 @@ namespace NKit.Ui.ViewModels.TaskSettings
             {
                 if (_isSystemChanging) return;
                 Settings.ConvertEncoding = value.ToString().ToLowerInvariant();
+            }
+        }
+
+        public string SelectedChdCodec
+        {
+            get
+            {
+                string codec = Settings.ConvertEncoding;
+                // Validate — if ConvertEncoding holds a non-codec value (e.g. an RVZ encoding
+                // name from a previous format), fall back to the default.
+                if (string.IsNullOrEmpty(codec) || !AvailableChdCodecs.Contains(codec))
+                    return ConfigSettingsConstants.ChdDefaultCodecs;
+                return codec;
+            }
+            set
+            {
+                if (_isSystemChanging) return;
+                Settings.ConvertEncoding = value ?? ConfigSettingsConstants.ChdDefaultCodecs;
             }
         }
 
@@ -434,9 +488,24 @@ namespace NKit.Ui.ViewModels.TaskSettings
         public bool IsDualFormatVisible => IsSingleFormatVisible && IsIndexedFormatVisible;
 
         public bool IsEncodingVisible => ConfigSettingsDefaults.IsEncodingTypeSupported(Settings.System, Settings.ConvertSingleFormat);
-        public bool IsLevelVisible => ConfigSettingsDefaults.IsLevelsSupported(Settings.ConvertSingleFormat, Settings.ConvertEncoding) && Settings.ConvertEncoding?.ToLowerInvariant() != EncodingNone;
+        // CHD levels are format-driven, not encoding-driven — always visible for CHD
+        // regardless of ConvertEncoding state (which may still be "none" from a
+        // previous format when ApplyDefaultsForFormat hasn't fired yet).
+        public bool IsLevelVisible => Settings.ConvertSingleFormat?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd
+                                       || (ConfigSettingsDefaults.IsLevelsSupported(Settings.ConvertSingleFormat, Settings.ConvertEncoding)
+                                           && Settings.ConvertEncoding?.ToLowerInvariant() != EncodingNone);
         public bool IsBlockSizeVisible => ConfigSettingsDefaults.IsBlockSizesSupported(Settings.ConvertSingleFormat);
         public bool IsParallelismVisible => ConfigSettingsDefaults.IsParallelismsSupported(Settings.ConvertSingleFormat);
+
+        // Indexed-format CHD sub-options (Level / Block Size / Parallelism for the
+        // CUE→CHD / CCD→CHD path). These use the same backing properties as the single
+        // format sub-options; the config string carries identical params for both when
+        // both formats are CHD. Independent per-direction control is a future enhancement.
+        public bool IsIndexedLevelVisible => Settings.ConvertIndexedFormat?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd;
+        public bool IsIndexedBlockSizeVisible => ConfigSettingsDefaults.IsBlockSizesSupported(Settings.ConvertIndexedFormat);
+        public bool IsIndexedParallelismVisible => ConfigSettingsDefaults.IsParallelismsSupported(Settings.ConvertIndexedFormat);
+        public bool IsChdCodecVisible => ConfigSettingsDefaults.IsChdCodecsSupported(Settings.ConvertSingleFormat);
+        public bool IsIndexedChdCodecVisible => ConfigSettingsDefaults.IsChdCodecsSupported(Settings.ConvertIndexedFormat);
         public bool IsLosslessVisible => ConfigSettingsDefaults.IsLosslessSupported(Settings.ConvertSingleFormat);
 
         public bool IsCueTypeVisible => ConfigSettingsDefaults.IsCueTypesSupported(Settings.ConvertIndexedFormat);

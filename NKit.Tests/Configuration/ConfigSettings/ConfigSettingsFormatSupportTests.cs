@@ -27,8 +27,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
         #region System Format Support Tests
 
         [Theory]
-        [InlineData(SystemType.GameCube, new[] { "iso", "rvz", "wbfs", "ciso", "nkitiso" }, false)]
-        [InlineData(SystemType.Wii, new[] { "iso", "rvz", "wbfs", "ciso" }, false)]
+        [InlineData(SystemType.GameCube, new[] { "iso", "rvz", "wbfs", "ciso", "chd", "nkitiso" }, false)]
+        [InlineData(SystemType.Wii, new[] { "iso", "rvz", "wbfs", "ciso", "chd" }, false)]
         public void Nintendo_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -45,10 +45,10 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.PS3, new[] { "cue", "cso", "cso2", "zso", "deciso", "iso" }, true)]
-        [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "iso" }, false)]
-        [InlineData(SystemType.PS1, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.PS2, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PS3, new[] { "cue", "chd", "cso", "cso2", "zso", "deciso", "iso" }, true)]
+        [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "chd", "iso" }, false)]
+        [InlineData(SystemType.PS1, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PS2, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
         public void Sony_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -65,8 +65,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.XBox, new[] { "iso", "xiso", "cso", "cso2", "zso" }, false)]
-        [InlineData(SystemType.XBox360, new[] { "iso", "xiso", "cso", "cso2", "zso" }, false)]
+        [InlineData(SystemType.XBox, new[] { "iso", "xiso", "chd", "cso", "cso2", "zso" }, false)]
+        [InlineData(SystemType.XBox360, new[] { "iso", "xiso", "chd", "cso", "cso2", "zso" }, false)]
         public void Microsoft_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -83,7 +83,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.WiiU, new[] { "app", "iso", "wux", "loadiine", "wua" }, false)]
+        [InlineData(SystemType.WiiU, new[] { "app", "iso", "wux", "chd", "loadiine", "wua" }, false)]
         public void WiiU_System_SupportsCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -100,7 +100,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.Dreamcast, new[] { "cue", "gdi" }, false)]
+        [InlineData(SystemType.Dreamcast, new[] { "cue", "chd", "gdi" }, false)]
         public void Dreamcast_System_SupportsCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -117,10 +117,10 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.PcEngine, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.CDi, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.Saturn, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.SegaCD, new[] { "cue", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PcEngine, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.CDi, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.Saturn, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.SegaCD, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
         public void CD_Based_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -481,7 +481,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Assert
             string[] expectedFormats = new[]
             {
-                "app", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
+                "app", "chd", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
             };
 
             Assert.Equal(expectedFormats.Length, allFormats.Count);

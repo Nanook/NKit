@@ -179,7 +179,7 @@ namespace Nanook.NKit
                 readIdx = _currentIndex;
             else
             {
-                readIdx = this.UniformBlockSize ? (int)(offset / this.BlockSize) : binarySearch((ulong)offset, this.Items, 0, this.Items.Count);
+                readIdx = this.UniformBlockSize ? (int)(offset / this.BlockSize) : binarySearch((ulong)offset, this.Items, 0, this.Items.Count - 1);
                 if (readIdx == -1 || readIdx >= this.Items.Count)
                     return null;
             }
@@ -196,7 +196,7 @@ namespace Nanook.NKit
 
             if (buffRead == size)
             {
-                firstItem = _rawBuff.Info;
+                firstItem = _rawBuff?.Info;
                 return buffRead;
             }
 
@@ -207,6 +207,8 @@ namespace Nanook.NKit
             firstItem = this.GetItem(readOffset);
             if (firstItem == null)
                 return 0;
+            if (_rawBuff == null || _encodedBuff == null || _threadResultBuffs == null)
+                return 0; // CompletedAddItems not yet called or reader released
 
             int readIdx = firstItem.Index;
             int blocks = setOutputBuffers(readOffset, readSize, firstItem, buffOffset, areaType);
@@ -349,7 +351,7 @@ namespace Nanook.NKit
             int readSize = Math.Min(size, (int)(buffer.Length - offset));
 
             //check the CiBuffer
-            if (_rawBuff.Info != null && imageOffset >= (long)_rawBuff.Info.FullOffset && imageOffset < (long)_rawBuff.Info.FullOffset + _rawBuff.BuffSize)
+            if (_rawBuff != null && _rawBuff.Info != null && imageOffset >= (long)_rawBuff.Info.FullOffset && imageOffset < (long)_rawBuff.Info.FullOffset + _rawBuff.BuffSize)
             {
                 int p = (int)((ulong)imageOffset - _rawBuff.Info.FullOffset);
                 int read = (int)Math.Min((long)_rawBuff.Info.FullOffset + _rawBuff.BuffSize - imageOffset, readSize);

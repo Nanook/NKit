@@ -254,6 +254,75 @@ namespace Nanook.NKit.Configuration
         }
 
         // ======= End NKit ISO Validation =======
+
+        // ======= CHD Validation =======
+
+        private static ValidationResult validateChdFormat(string formatString)
+        {
+            if (string.IsNullOrWhiteSpace(formatString))
+                return ValidationResult.Error("CHD format string cannot be empty");
+
+            string[] parts = formatString.Split(':');
+
+            // parts[1] — codecs
+            if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+            {
+                string[] codecNames = parts[1].ToLowerInvariant().Split(',');
+                if (codecNames.Length > 4)
+                    return ValidationResult.Error($"CHD supports at most 4 codecs; {codecNames.Length} were specified.");
+
+                foreach (string name in codecNames)
+                {
+                    bool known = false;
+                    foreach (string s in ConfigSettingsConstants.ChdSupportedCodecs)
+                    {
+                        if (name == s) { known = true; break; }
+                    }
+                    if (!known)
+                        return ValidationResult.Error($"Unknown CHD codec '{name}'. Supported: {string.Join(", ", ConfigSettingsConstants.ChdSupportedCodecs)}.");
+                }
+            }
+
+            // parts[2] — level 0–9
+            if (parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]))
+            {
+                if (!int.TryParse(parts[2], out int level)
+                    || level < ConfigSettingsConstants.ChdMinLevel
+                    || level > ConfigSettingsConstants.ChdMaxLevel)
+                {
+                    return ValidationResult.Error($"Invalid CHD level '{parts[2]}'. Must be {ConfigSettingsConstants.ChdMinLevel}–{ConfigSettingsConstants.ChdMaxLevel}.");
+                }
+            }
+
+            // parts[3] — hunk size
+            if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3]))
+            {
+                IReadOnlyList<string> validSizes = ConfigSettingsRanges.GetChdBlockSizes();
+                bool found = false;
+                foreach (string s in validSizes)
+                {
+                    if (parts[3].ToLowerInvariant() == s) { found = true; break; }
+                }
+                if (!found)
+                    return ValidationResult.Error($"Invalid CHD block size '{parts[3]}'. Valid: {string.Join(", ", validSizes)}.");
+            }
+
+            // parts[4] — parallelism
+            if (parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]))
+            {
+                if (!int.TryParse(parts[4], out int parallelism)
+                    || parallelism < 1
+                    || parallelism > ConfigSettingsConstants.ChdMaxParallelism)
+                {
+                    return ValidationResult.Error($"Invalid CHD parallelism '{parts[4]}'. Must be 1–{ConfigSettingsConstants.ChdMaxParallelism}.");
+                }
+            }
+
+            return ValidationResult.Success();
+        }
+
+        // ======= End CHD Validation =======
+
         // ======= Extract Validation =======
 
         /// <summary>
@@ -309,6 +378,7 @@ namespace Nanook.NKit.Configuration
                 ConfigSettingsConstants.FormatWux or ConfigSettingsConstants.FormatGdi or ConfigSettingsConstants.FormatDecIso or
                 ConfigSettingsConstants.FormatWua or ConfigSettingsConstants.FormatLoadiine or  // WiiU indexed formats (parameter-free)
                 ConfigSettingsConstants.FormatXiso => ValidationResult.Success(),
+                ConfigSettingsConstants.FormatChd => validateChdFormat(formatString),
                 ConfigSettingsConstants.FormatNkitIso or ConfigSettingsConstants.FormatNkitIsoAlias => ValidateNkitIsoFormat(formatString),
                 _ => ValidationResult.Error($"Unknown format '{format}'. Supported formats: {string.Join(", ", ConfigSettingsRanges.GetAllSupportedFormats())}")
             };
