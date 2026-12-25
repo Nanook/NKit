@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -338,7 +338,7 @@ namespace Nanook.NKit
             {
                 this.Crc = Areas[0].Crc;
                 this.CrcDecrypted = Areas[0].CrcDecrypted;
-                this.Size = Areas[0].Size;
+                this.Size = Areas[0].ImageOffset + Areas[0].Size; // include pre-section gap so image.Size covers the full extent (fixes CUE with non-zero INDEX 1 start)
 
                 for (int x = 1; x < Areas.Count; x++)
                 {
