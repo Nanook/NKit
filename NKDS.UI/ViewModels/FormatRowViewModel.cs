@@ -22,6 +22,9 @@ public class FormatRowViewModel : ViewModelBase
     private bool _isRvzOptionsVisible;
     private bool _isLevelVisible;
     private bool _isLosslessVisible;
+    // Initial list is RVZ encodings; switches to GetChdCodecs() when CHD is selected
+    private IReadOnlyList<string> _encodingTypes = ["none", "zstd", "lzma"];
+    private string _currentEncodingFormat = "rvz"; // tracks whether rvz or chd options are active
 
     public FormatRowViewModel(string system, string sourceFormat, IReadOnlyList<string> targetFormats, string? defaultSelection = null)
     {
@@ -34,33 +37,45 @@ public class FormatRowViewModel : ViewModelBase
             ? defaultSelection
             : targetFormats[0];
 
-        // When SelectedEncoding changes, update CompressionLevels and SelectedLevel
+        // When SelectedEncoding changes, update CompressionLevels, SelectedLevel, and level visibility.
+        // Level ranges differ by format: RVZ zstd uses 1-22; CHD normalises all codecs to 1-9.
+        // All CHD codecs (zstd/zlib/lzma) support levels; RVZ "none" does not.
         this.WhenAnyValue(x => x.SelectedEncoding)
             .Subscribe(encoding =>
             {
-                switch (encoding)
+                if (_currentEncodingFormat == "chd")
                 {
-                    case "zstd":
-                        CompressionLevels = Enumerable.Range(1, 22).ToList();
-                        SelectedLevel = 19;
-                        break;
-                    case "lzma":
-                        CompressionLevels = Enumerable.Range(1, 9).ToList();
-                        SelectedLevel = 5;
-                        break;
-                    case "none":
-                        CompressionLevels = Array.Empty<int>();
-                        break;
+                    // CHD: all codecs normalised to 1-9
+                    CompressionLevels = Enumerable.Range(1, 9).ToList();
+                    SelectedLevel = string.Equals(encoding, "lzma", StringComparison.OrdinalIgnoreCase) ? 5 : 9;
+                    IsLevelVisible = IsRvzOptionsVisible; // all CHD codecs have a level
                 }
-
-                // Update level visibility when encoding changes
-                IsLevelVisible = IsRvzOptionsVisible && IsEncodingWithLevel(encoding);
+                else
+                {
+                    switch (encoding)
+                    {
+                        case "zstd":
+                            CompressionLevels = Enumerable.Range(1, 22).ToList();
+                            SelectedLevel = 19;
+                            break;
+                        case "lzma":
+                            CompressionLevels = Enumerable.Range(1, 9).ToList();
+                            SelectedLevel = 5;
+                            break;
+                        case "none":
+                            CompressionLevels = Array.Empty<int>();
+                            break;
+                    }
+                    IsLevelVisible = IsRvzOptionsVisible && IsEncodingWithLevel(encoding);
+                }
             });
 
         // Initialize visibility based on current values
         _hasFormatOptions = IsFormatWithOptions(_selectedTargetFormat);
-        _isRvzOptionsVisible = string.Equals(_selectedTargetFormat, "rvz", StringComparison.OrdinalIgnoreCase);
-        _isLevelVisible = _isRvzOptionsVisible && IsEncodingWithLevel(_selectedEncoding);
+        _isRvzOptionsVisible = string.Equals(_selectedTargetFormat, "rvz", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(_selectedTargetFormat, "chd", StringComparison.OrdinalIgnoreCase);
+        _currentEncodingFormat = string.Equals(_selectedTargetFormat, "chd", StringComparison.OrdinalIgnoreCase) ? "chd" : "rvz";
+        _isLevelVisible = _isRvzOptionsVisible && (_currentEncodingFormat == "chd" || IsEncodingWithLevel(_selectedEncoding));
         _isLosslessVisible = string.Equals(_selectedTargetFormat, "ciso", StringComparison.OrdinalIgnoreCase)
                           || string.Equals(_selectedTargetFormat, "wbfs", StringComparison.OrdinalIgnoreCase);
 
@@ -69,12 +84,40 @@ public class FormatRowViewModel : ViewModelBase
             .Skip(1) // Skip initial value (already set above)
             .Subscribe(format =>
             {
+                bool isChdFormat = string.Equals(format, "chd", StringComparison.OrdinalIgnoreCase);
+                bool isRvzFormat = string.Equals(format, "rvz", StringComparison.OrdinalIgnoreCase);
+
+                _currentEncodingFormat = isChdFormat ? "chd" : "rvz";
+
                 HasFormatOptions = IsFormatWithOptions(format);
-                IsRvzOptionsVisible = string.Equals(format, "rvz", StringComparison.OrdinalIgnoreCase);
+                IsRvzOptionsVisible = isRvzFormat || isChdFormat;
                 IsLosslessVisible = string.Equals(format, "ciso", StringComparison.OrdinalIgnoreCase)
                                  || string.Equals(format, "wbfs", StringComparison.OrdinalIgnoreCase);
-                // Recompute level visibility when format changes (level only applies to RVZ)
-                IsLevelVisible = IsRvzOptionsVisible && IsEncodingWithLevel(SelectedEncoding);
+
+                if (isChdFormat)
+                {
+                    // CHD defaults: zstd codec, level 9, 1 MB block — use same lists as NKit UI
+                    EncodingTypes = ConfigSettingsRanges.GetChdCodecs().ToList();
+                    SelectedEncoding = ConfigSettingsConstants.ChdCodecZstd;
+                    CompressionLevels = Enumerable.Range(1, 9).ToList();
+                    SelectedLevel = 9;
+                    SelectedBlockSize = ConfigSettingsConstants.BlockSize1mb;
+                    IsLevelVisible = true;
+                }
+                else if (isRvzFormat)
+                {
+                    // RVZ defaults
+                    EncodingTypes = ["none", "zstd", "lzma"];
+                    SelectedEncoding = "zstd";
+                    CompressionLevels = Enumerable.Range(1, 22).ToList();
+                    SelectedLevel = 19;
+                    SelectedBlockSize = "128kb";
+                    IsLevelVisible = IsEncodingWithLevel(SelectedEncoding);
+                }
+                else
+                {
+                    IsLevelVisible = false;
+                }
             });
     }
 
@@ -104,10 +147,17 @@ public class FormatRowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _lossless, value);
     }
 
-    // === RVZ Options ===
+    // === RVZ / CHD Options (shared encoding/level/block section) ===
 
-    /// <summary>Available encoding types for RVZ format.</summary>
-    public IReadOnlyList<string> EncodingTypes { get; } = ["none", "zstd", "lzma"];
+    /// <summary>
+    /// Available encoding types for the current format.
+    /// RVZ: none / zstd / lzma.  CHD: zstd / zlib / lzma.
+    /// </summary>
+    public IReadOnlyList<string> EncodingTypes
+    {
+        get => _encodingTypes;
+        private set => this.RaiseAndSetIfChanged(ref _encodingTypes, value);
+    }
 
     /// <summary>The currently selected encoding type. Default: "zstd".</summary>
     public string SelectedEncoding
@@ -130,8 +180,9 @@ public class FormatRowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _selectedLevel, value);
     }
 
-    /// <summary>Available block sizes for RVZ format.</summary>
-    public IReadOnlyList<string> BlockSizes { get; } = ["32kb", "64kb", "128kb", "256kb", "512kb", "1mb", "2mb"];
+    /// <summary>Available block sizes for RVZ/CHD format. Loaded from ConfigSettingsRanges to match NKit UI.
+    /// CHD uses GetChdBlockSizes() (4kb–1mb); for other formats this provides RVZ-compatible sizes as default.</summary>
+    public IReadOnlyList<string> BlockSizes { get; } = ConfigSettingsRanges.GetChdBlockSizes().ToList();
 
     /// <summary>The currently selected block size. Default: "128kb".</summary>
     public string SelectedBlockSize
@@ -149,7 +200,7 @@ public class FormatRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _hasFormatOptions, value);
     }
 
-    /// <summary>True when the selected target format is "rvz".</summary>
+    /// <summary>True when the selected target format is "rvz" or "chd" (both use the encoding/level/block options section).</summary>
     public bool IsRvzOptionsVisible
     {
         get => _isRvzOptionsVisible;
@@ -174,7 +225,7 @@ public class FormatRowViewModel : ViewModelBase
 
     /// <summary>
     /// Generates the full format string for the conversion engine.
-    /// Uses ConfigSettingsFormatGenerator for RVZ, WBFS, and CISO formats.
+    /// Uses ConfigSettingsFormatGenerator for RVZ, CHD, WBFS, and CISO formats.
     /// Returns the bare format name for formats without options (e.g., iso, wux).
     /// </summary>
     public string GetConvertFormatString()
@@ -184,6 +235,7 @@ public class FormatRowViewModel : ViewModelBase
         return format switch
         {
             "rvz" => GenerateRvzString(),
+            "chd" => GenerateChdString(),
             "wbfs" => ConfigSettingsFormatGenerator.GenerateWbfsFormatString(Lossless),
             "ciso" => ConfigSettingsFormatGenerator.GenerateCisoFormatString(Lossless),
             _ => SelectedTargetFormat ?? string.Empty
@@ -205,6 +257,12 @@ public class FormatRowViewModel : ViewModelBase
         return ConfigSettingsFormatGenerator.GenerateRvzFormatString(encoding, level, SelectedBlockSize, 16);
     }
 
+    private string GenerateChdString()
+    {
+        string codec = SelectedEncoding?.ToLowerInvariant() ?? ConfigSettingsConstants.ChdDefaultCodecs;
+        return ConfigSettingsFormatGenerator.GenerateChdFormatString(codec, SelectedLevel.ToString(), SelectedBlockSize, null);
+    }
+
     // === Options Loading ===
 
     /// <summary>
@@ -218,7 +276,7 @@ public class FormatRowViewModel : ViewModelBase
         if (options is null)
             return;
 
-        if (IsRvzOptionsVisible)
+        if (IsRvzOptionsVisible) // covers both rvz and chd
         {
             // Set encoding FIRST - this triggers the subscription that updates
             // CompressionLevels and resets SelectedLevel to the default for that encoding.
@@ -252,7 +310,8 @@ public class FormatRowViewModel : ViewModelBase
     // === Helper Methods ===
 
     private static bool IsFormatWithOptions(string format) =>
-        string.Equals(format, "rvz", StringComparison.OrdinalIgnoreCase)
+        string.Equals(format, "rvz",  StringComparison.OrdinalIgnoreCase)
+        || string.Equals(format, "chd",  StringComparison.OrdinalIgnoreCase)
         || string.Equals(format, "ciso", StringComparison.OrdinalIgnoreCase)
         || string.Equals(format, "wbfs", StringComparison.OrdinalIgnoreCase);
 
