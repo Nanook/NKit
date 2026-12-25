@@ -491,6 +491,23 @@ namespace Nanook.NKit.Container
                             indexFile.Additional.RemoveAll(a => !a.IsFromDataStore);
                         _context.SourceFile.Initialised();
 
+                        // Fix: for multi-area CUE/GDI stored with per-track FileName metadata,
+                        // SourceFile.Initialised() computes wrong track sizes because the stored
+                        // CUE contains absolute INDEX positions (single-BIN style) but each track
+                        // is presented as a separate SourceFileItem (multi-BIN style).
+                        // The subtraction in the split-size formula produces negative track sizes
+                        // → NKitHasher crash (ArgumentOutOfRangeException, 'count') on export.
+                        // Correct: each track's Size = its actual area size from the DataStore.
+                        bool isMultiAreaCueGdi = (_format == ContainerType.Cue || _format == ContainerType.Gdi)
+                            && fileAreas.Any(a => a.Metadata?.ContainsKey(AreaValueType.FileName) == true)
+                            && indexFile?.Items != null
+                            && imageFiles.Count > 0;
+                        if (isMultiAreaCueGdi)
+                        {
+                            for (int i = 0; i < indexFile.Items.Length && i < imageFiles.Count; i++)
+                                indexFile.Items[i].Size = imageFiles[i].Size;
+                        }
+
                         if (_context.SourceFile.ImageType == SourceImageType.TmdApp && (image.Format == NKitDataStore.ImageFormat.App || image.Format == NKitDataStore.ImageFormat.Cdn))
                             _format = ContainerType.TmdApp;
 
