@@ -1,6 +1,7 @@
 using Nanook.NKit.Dats;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 
@@ -268,6 +269,12 @@ namespace Nanook.NKit
 
                 if (vlog != null)
                     vLog(vlog, lastSi.Name, $"verify: src {describeValues(srcParts, compared)} vs produced {describeValues(parts, compared)}");
+                // Diagnostic trace — appears in VS debug output
+                Trace.WriteLine($"[NKitVerify.DataStore] srcParts={srcParts?.Length ?? 0} " +
+                    $"srcCrc={srcParts?[0]?.Checksums?.Crc:X8} srcXx={srcParts?[0]?.Checksums?.XxHash:X16} " +
+                    $"outParts={parts?.Length ?? 0} " +
+                    $"outCrc={parts?[0]?.Checksums?.Crc:X8} outXx={parts?[0]?.Checksums?.XxHash:X16} " +
+                    $"compared=[{string.Join("+", compared?.Select(c => c.ToString()) ?? Array.Empty<string>())}]");
                 vr = compareParts(srcParts, parts, compared, out skipped) ? VerifyResult.VerifySuccess : VerifyResult.VerifyFailed;
                 if (vlog != null)
                 {

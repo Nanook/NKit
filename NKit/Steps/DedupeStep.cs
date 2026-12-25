@@ -470,6 +470,7 @@ namespace Nanook.NKit
                     dataStoreChecksums.XxHash = xxHash;
 
                 _dataStoreFormatter.FinalizeImage(_context.Scan.Size, _context.Scan.Crc, xxHash);
+                Trace.WriteLine($"[DedupeStep.FinalizeImage] name='{_context.SourceFile?.Name}' scanSize={_context.Scan.Size} scanCrc={_context.Scan.Crc:X8} xxHash={xxHash:X16} scanAreas={_context.Scan?.Areas?.Count ?? 0}");
 
                 if (_dataStoreFormatter.AlreadyExists)
                 {
