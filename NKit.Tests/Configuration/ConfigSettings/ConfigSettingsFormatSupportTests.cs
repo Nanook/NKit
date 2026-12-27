@@ -481,7 +481,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Assert
             string[] expectedFormats = new[]
             {
-                "app", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
+                "app", "cdn", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "nsp", "nsz", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
             };
 
             Assert.Equal(expectedFormats.Length, allFormats.Count);

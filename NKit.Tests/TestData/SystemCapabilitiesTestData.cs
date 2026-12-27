@@ -90,6 +90,19 @@ namespace NKit.Tests.TestData
 
             new SystemCapability
             {
+                System = SystemType.Switch,
+                Category = SystemCategory.SingleFormat,
+                SupportedFormats = new[] { "nsp", "nsz", "cdn" },
+                SingleFormats = new[] { "nsp", "nsz", "cdn" },
+                IndexedFormats = new string[0],
+                DefaultFormat = "nsp",
+                DefaultSingleFormat = "nsp",
+                MaxThreads = 32,
+                DefaultThreads = 4
+            },
+
+            new SystemCapability
+            {
                 System = SystemType.WiiU,
                 Category = SystemCategory.DualFormat,
                 SupportedFormats = new[] { "app", "iso", "wux", "wua", "loadiine" },
