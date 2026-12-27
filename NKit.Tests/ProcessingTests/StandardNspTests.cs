@@ -6,7 +6,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using Xunit;
 
@@ -283,6 +282,55 @@ namespace NKit.Tests.Processing
         }
 
         [Fact]
+        public void SwitchUiUsesTheNkitKeysDirectoryAndFileName()
+        {
+            var settings = global::NKit.Ui.Models.NKitSettings.GetDefaultSettings(SystemType.Switch, TaskType.Convert);
+            Assert.EndsWith("keys/switch/prod.keys", settings.Keys.Replace('\\', '/'));
+            Assert.Equal("prod.keys", settings.KeysMask);
+        }
+
+        [Fact]
+        public void NszEncoderRefusesUnverifiedInputBeforeWritingAnything()
+        {
+            using var input = new MemoryStream(Package());
+            var package = new StandardNsp(input);
+            using var output = new MemoryStream();
+            Assert.Throws<InvalidDataException>(() => NszCodec.Compress(input, package, output, null, CancellationToken.None));
+            Assert.Equal(0, output.Length);
+        }
+
+        [Fact]
+        public void SolidNczMatchesTheV1VectorAndRestoresEveryByte()
+        {
+            byte[] data = new byte[151552];
+            for (int i = 0; i < data.Length; i++)
+                data[i] = (byte)((i * 13) ^ (i >> 7) ^ (i >> 13));
+            using var archive = new MemoryStream();
+            archive.Write(data, 0, 0x4000);
+            StandardNcz.WriteSections(archive,
+                [new(0x4000, 0x5200, null, 0), new(0x9200, data.Length - 0x9200, null, 0)], data.Length);
+            using (var encoder = StandardNcz.Encoder(archive))
+                for (int i = 0x4000; i < data.Length; i += 0x8000)
+                    encoder.Write(data, i, Math.Min(data.Length - i, 0x8000));
+            byte[] bytes = archive.ToArray();
+            Assert.Equal(31161, bytes.Length);
+            Assert.Equal("9EA7902C9064D16E8A9F32A76308988AF058B11075C42B59159E0B5E72F73DB5",
+                Convert.ToHexString(SHA256.HashData(bytes)));
+            using var restored = new MemoryStream();
+            archive.Position = 0;
+            StandardNcz.Read(archive, restored, data.Length, CancellationToken.None);
+            Assert.Equal(data, restored.ToArray());
+
+            foreach (int index in new[] { 0x4000, 0x4008, 0x4010, 0x4018, 0x4020, 0x4028, 0x4030, 0x4050 })
+            {
+                byte[] damaged = bytes.ToArray();
+                damaged[index] ^= 1;
+                Assert.Throws<InvalidDataException>(() =>
+                    StandardNcz.Read(new MemoryStream(damaged), Stream.Null, data.Length, CancellationToken.None));
+            }
+        }
+
+        [Fact]
         public void NszRoundTripChecksTheWholePackageIncludingPaddingAndRightsFiles()
         {
             byte[] source = Package(ticket: true);
@@ -341,41 +389,23 @@ namespace NKit.Tests.Processing
             Assert.Equal(Hash(archive), Hash(ConvertToNsz(folder, "from-cdn")));
             Assert.Equal(original, Hash(source));
 
+            using (var damaged = new FileStream(archive, FileMode.Open, FileAccess.ReadWrite))
+            {
+                var header = new StandardNsp(damaged, compressed: true);
+                var ncz = header.FileSystem.Files.First(f => f.Name.EndsWith(".ncz", StringComparison.Ordinal));
+                damaged.Position = ncz.FsOffset + 0x4028;
+                damaged.WriteByte(0); // damage one profile marker
+            }
+            string broken = _temp.CreateSubdirectory("damaged").FullName;
+            var rejectedArchive = Run(TaskType.Expand, archive, broken, keys, verify: Verify.N);
+            Assert.Contains("invalid Standard NSZ v1 section", rejectedArchive.ErrorMsg);
+            Assert.Empty(Directory.GetFileSystemEntries(broken));
+
             File.WriteAllText(Path.Combine(folder, "extra.txt"), "must not be dropped");
             string rejected = Path.Combine(_temp.FullName, "rejected");
             var failed = Run(TaskType.Convert, folder, rejected, keys, "nsz", Verify.N);
             Assert.Contains("exact CDN set", failed.ErrorMsg);
             Assert.Empty(Directory.GetFileSystemEntries(rejected));
-        }
-
-        [Fact]
-        public void StandardNszOnlyAcceptsCleanReportsForTheIntendedFormat()
-        {
-            const string clean = """
-                {"isStandardNsp":true,"fileSize":5050,"headerSignatureValid":true,"ncaValid":true,
-                "contentValid":true,"errors":[],"warnings":[],"hasTicket":true,"ticket":{"isValid":true}}
-                """;
-            static void Check(string json, bool compressed = false, bool? hasTicket = null)
-            {
-                using var document = JsonDocument.Parse(json);
-                StandardNsz.RequireReport(document.RootElement, compressed, 5050, hasTicket);
-            }
-            Check(clean);
-            Check(clean.Replace("isStandardNsp", "isStandardNsz"), true);
-            string ticketless = clean[..clean.IndexOf(",\"hasTicket\"", StringComparison.Ordinal)] + "}";
-            Check(ticketless, hasTicket: false);
-            Assert.Throws<InvalidDataException>(() => Check(ticketless, hasTicket: true));
-            Assert.Throws<InvalidDataException>(() => Check(clean, hasTicket: false));
-            Assert.Throws<InvalidDataException>(() => Check(clean.Replace("\"hasTicket\":true", "\"hasTicket\":false")));
-            Assert.Throws<InvalidDataException>(() => Check("{\"isTolerated\":\"false\"," + clean[1..]));
-            Assert.Throws<InvalidDataException>(() => Check(clean, true));
-            Assert.Throws<InvalidDataException>(() => Check("{}"));
-            Assert.Throws<InvalidDataException>(() => Check(clean.Replace("5050", "5051")));
-            Assert.Throws<InvalidDataException>(() => Check(clean.Replace("[]", "[\"problem\"]")));
-            foreach (string field in new[] { "isStandardNsp", "headerSignatureValid", "ncaValid", "contentValid", "isValid" })
-                Assert.Throws<InvalidDataException>(() => Check(clean.Replace(field + "\":true", field + "\":false")));
-            foreach (string field in new[] { "isTolerated", "isBadTicket", "isAlt", "isHack", "isStandardNsz" })
-                Assert.Throws<InvalidDataException>(() => Check("{\"" + field + "\":true," + clean[1..]));
         }
 
         [Theory]
