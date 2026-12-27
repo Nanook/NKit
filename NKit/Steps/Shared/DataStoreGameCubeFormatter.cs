@@ -1,5 +1,4 @@
 using NKitDataStore;
-using NKitDataStore.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,36 +9,14 @@ namespace Nanook.NKit.Steps.Shared
     /// <summary>
     /// Basic formatter for GameCube images. GameCube has simple area metadata and no striding.
     /// </summary>
-    internal class DataStoreGameCubeFormatter : IDataStoreSystemFormatter
+    internal class DataStoreGameCubeFormatter : DataStoreSingleAreaFormatter
     {
-        private readonly IImageWriter _imageWriter;
-        private readonly IStepContext _context;
-        private readonly IDataStore _dataStore;
         private List<GapRange> _storedRanges;
 
-        public string ImageFileName { get; }
-
         public DataStoreGameCubeFormatter(string dedupePath, string imageName, long shardSize, IStepContext context, int blockSize = 0, string setName = null)
-        {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            if (!Directory.Exists(dedupePath))
-                Directory.CreateDirectory(dedupePath);
+            : base(dedupePath, imageName, shardSize, context, blockSize, setName, ImageFormat.Iso) { }
 
-            string resolvedSetName = setName ?? context.SystemType.ToString();
-            _dataStore = new DataStore(dedupePath);
-            if (_dataStore.GetSetInfo(resolvedSetName) == null)
-                _dataStore.CreateSet(resolvedSetName, shardSize, blockSize);
-
-            ImageFileName = Container.DataStoreAsIso.GetImageFileName(imageName, ImageFormat.Iso);
-            _imageWriter = _dataStore.AddImage(resolvedSetName, imageName, context.SystemType.ToString(), ImageFormat.Iso);
-            _imageWriter.CompressionParallelism = 16;
-        }
-
-        public DataStride GetStrideForPartition(int partitionId) => null; // GameCube does not use striding
-
-        public long GetPartitionImageOffset(int partitionId) => 0; // GameCube has a single image; partitions not applicable. Return 0 by default.
-
-        public AreaMetadata BuildAreaMetadata(ScanArea scanArea)
+        public override AreaMetadata BuildAreaMetadata(ScanArea scanArea)
         {
             if (scanArea == null)
                 return null;
@@ -63,18 +40,6 @@ namespace Nanook.NKit.Steps.Shared
             return metadata;
         }
 
-        public Stream BeginFileWrite(long imageOffset, BlockType type, DataStride stride, long? strideOriginOffset = null) =>
-            // Use imageOffset as offsetStart to group writes by absolute image offset
-            _imageWriter.BeginWriteStream(offset: imageOffset, type: type, offsetStart: imageOffset, strideOriginOffset: strideOriginOffset);
-
-        public void FinalizeFileWrite(long imageOffset, Stream stream) =>
-            // For now just dispose the stream; ImageWriter handles storage/finalization on dispose
-            stream?.Dispose();
-
-        public long ToImageOffsetFromFsOffsets(long partitionImageOffset, long fsOffset) =>
-            // For GameCube, filesystem offsets are absolute within the image (no partition base), so map directly
-            partitionImageOffset + fsOffset;
-
         // --- New persistence helpers ---
         public void PersistImageSection(long imageOffset, ISection section, ISectionData sectionData, bool isFs, DataStride stride)
         {
@@ -94,11 +59,7 @@ namespace Nanook.NKit.Steps.Shared
             }
         }
 
-        public void FinaliseSectionAndPersistBlockPadding(long imageOffset, ISection section, bool isFs, DataStride stride)
-        {
-        }
-
-        public void ProcessSection(ISection section)
+        public override void ProcessSection(ISection section)
         {
             DataStride stride = new DataStride { SourceBlockSize = 0x8000, DataOffset = 0, DataLength = 0x8000 };
             _storedRanges = DataStoreWiiFormatter.GetGapsAndNonCreatableDataRanges(section, stride).ToList();
@@ -118,7 +79,7 @@ namespace Nanook.NKit.Steps.Shared
             }
         }
 
-        public bool ShouldPreserveFile(ISection section, IFsFile file)
+        public override bool ShouldPreserveFile(ISection section, IFsFile file)
         {
             // Skip junk files and zero-length files - they should be invisible to gap checking
             if (file == null)
@@ -130,45 +91,7 @@ namespace Nanook.NKit.Steps.Shared
             return !file.IsMissing && (file.FsSize > 0 || file.PostGapSize > 0); //do not preserve zero-length files without gaps
         }
 
-        public void CreateAreas(IEnumerable<ScanArea> areas)
-        {
-            if (_imageWriter == null || areas == null) return;
-            foreach (ScanArea sra in areas)
-            {
-                try
-                {
-                    AreaMetadata meta = BuildAreaMetadata(sra);
-                    uint crc = sra.Crc;
-                    ulong xx = 0;
-                    AreaInfo ai = sra.AreaInfo;
-                    int sectionSize = ai.SectionSize;
-
-                    _imageWriter.CreateArea(sra.ImageOffset, sra.Size, crc, xx, sectionSize, meta);
-                }
-                catch (System.Exception ex)
-                {
-                    _context?.Log?.Info(() => $"CreateArea failed for offset {sra.ImageOffset:X}: {ex.Message}");
-                }
-            }
-        }
-
-        public void FinalizeImage(long size, uint crc, ulong xxHash)
-        {
-            try
-            {
-                _imageWriter?.FinalizeImage(size, crc, xxHash);
-            }
-            catch (Exception ex)
-            {
-                _context?.Log?.Error(() => $"FinalizeImage failed: {ex.Message}");
-                throw;
-            }
-        }
-
-        public bool AlreadyExists => _imageWriter?.AlreadyExists ?? false;
-        public void SetCancellationToken(System.Threading.CancellationToken cancellationToken) => _imageWriter?.SetCancellationToken(cancellationToken);
-
-        public void BuildFileSystemYaml(Scan scan)
+        public override void BuildFileSystemYaml(Scan scan)
         {
             if (_imageWriter == null || scan == null)
                 return;
@@ -225,10 +148,5 @@ namespace Nanook.NKit.Steps.Shared
             _imageWriter.WriteFile(NKitDataStore.DataStore.FileSystemNkfsRootPath, nkfsBytes, isSystem: true);
         }
 
-        public void Dispose()
-        {
-            try { _imageWriter?.Dispose(); } catch { }
-            try { _dataStore?.Dispose(); } catch { }
-        }
     }
 }
