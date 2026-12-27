@@ -120,7 +120,8 @@ namespace Nanook.NKit
 
                 // Prefer the index filename (e.g. tmd.x) when available for accurate datastore lookup
                 string orig = lastStep?.SourceFile?.IndexFile?.FileName ?? lastStep?.SourceFile?.ImageFiles?.FirstOrDefault()?.FileName;
-                sf = createDataStoreSourceFile(dataStorePath, DataStoreAsIso.GetImageFileName(_context.SourceImageName, ImageFormat.Iso), orig);
+                ImageFormat format = SystemType == SystemType.Switch ? ImageFormat.Nsp : ImageFormat.Iso;
+                sf = createDataStoreSourceFile(dataStorePath, DataStoreAsIso.GetImageFileName(_context.SourceImageName, format), orig);
                 sf.Key = lastStep.Key;
                 sf.IndexFile = lastStep?.SourceFile?.IndexFile;
             }
@@ -429,7 +430,7 @@ namespace Nanook.NKit
             }
             if (step0.StepInfo.SrcScan != null)
                 prms.Set($"SrcScan", step0.StepInfo.SrcScan.Name);
-            prms.Set("Verify", _context.Settings.V != Verify.N ? $"Y ({this.VerifyType})" : "N");
+            prms.Set("Verify", _context.Settings.V != Verify.N || _context.VerifyEnabled ? $"Y ({this.VerifyType})" : "N");
             int pad = prms.Keys.Max(a => a.Length);
             foreach (KeyValuePair<string, string> inP in prms)
                 _context.Log.InfoInParam(() => $"{inP.Key}{new string(' ', pad + 1 - inP.Key.Length)}: {inP.Value}");
@@ -490,7 +491,7 @@ namespace Nanook.NKit
             if (results.Key != null)
                 _context.Log.InfoOutParam(() => $"OutKey    : {results.Key.ToHexString()}");
 
-            if (_context.Settings.V != Verify.N)
+            if (_context.Settings.V != Verify.N || _context.VerifyEnabled)
                 _context.Log.InfoOutParam(() => $"Verify    : {results.VerifyResult} ({results.VerifyType})");
             if (results.Source.IsDeleted && results.Source.IndexFile != null)
                 _context.Log.InfoOutParam(() => $"Deleted   : " + Path.Combine(results.Source.IndexFile.Path, results.Source.IndexFile.FileName) + $" +{results.Source.ImageFiles.Length}");

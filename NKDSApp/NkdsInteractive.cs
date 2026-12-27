@@ -139,6 +139,9 @@ namespace Nanook.NKit.Vfs
         {
             ("rvz:zstd:19:128k:16", "Wii/GC - best compression"),
             ("wbfs:y",              "Wii/GC - lossless WBFS"),
+            ("nsp",                 "Switch - Standard NSP"),
+            ("nsz",                 "Switch - Standard NSZ (verified input only)"),
+            ("cdn",                 "Switch - CDN folder"),
             ("wux",                 "WiiU - lossless WUX"),
             ("apptmd",              "WiiU - lossy app+tmd"),
             ("loadiine",            "WiiU - lossy Loadiine folder"),

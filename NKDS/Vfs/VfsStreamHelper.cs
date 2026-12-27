@@ -200,6 +200,7 @@ namespace Nanook.NKit.Vfs
                 {
                     "GameCube" => new ImageBuilderGameCubeStream(imageReader, disposeReader: false, blockProvider: blockProvider, sharedBufferCache: bufferCache, cachedOffsets: cachedOffsets),
                     "Wii" => new ImageBuilderWiiStream(imageReader, disposeReader: false, blockProvider: blockProvider, sharedBufferCache: bufferCache, cachedOffsets: cachedOffsets),
+                    VfsConstants.SystemSwitch => new ImageBuilder(imageReader, disposeReader: false, blockProvider: blockProvider, sharedBufferCache: bufferCache, cachedOffsets: cachedOffsets),
                     VfsConstants.SystemWiiU => new ImageBuilderWiiUStream(imageReader, disposeReader: false, encrypt: true, blockProvider: blockProvider, sharedBufferCache: bufferCache, cachedOffsets: cachedOffsets),
                     _ => new ImageBuilderIso9660Stream(imageReader, disposeReader: false, blockProvider: blockProvider, sharedBufferCache: bufferCache, cachedOffsets: cachedOffsets)
                 };

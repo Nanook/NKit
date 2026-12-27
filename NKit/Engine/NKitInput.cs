@@ -133,6 +133,8 @@ namespace Nanook.NKit
 
                 if (_iso is NKitAsIso nkitSys && (nkitSys.IsWii || nkitSys.IsGameCube))
                     detectedSystem = nkitSys.IsWii ? SystemType.Wii : SystemType.GameCube;
+                else if (_iso.Format == ContainerType.Nsp || _context.SourceFile.ImageType == SourceImageType.Nsp)
+                    detectedSystem = SystemType.Switch;
                 else if (_iso.Format == ContainerType.Ps3Jb)
                     detectedSystem = SystemType.PS3;
                 else if (temp.Length >= 4 && temp.ReadUInt32B(0x1c) == 0xc2339f3d)
@@ -195,6 +197,8 @@ namespace Nanook.NKit
                     _context.SetSystemType(detectedSystem);
                     Image = new Nanook.NKit.Formats.FolderFiles.FolderFilesImage(_context, folderIso);
                 }
+                else if (detectedSystem == SystemType.Switch)
+                    Image = new Nintendo.Switch.Image(_context, _iso, _isoStream);
                 else if (detectedSystem == SystemType.GameCube)
                     Image = new Nintendo.WiiGc.Image(_context, _iso, _isoStream, true); //gamecube
                 else if (detectedSystem == SystemType.Wii)
@@ -262,6 +266,7 @@ namespace Nanook.NKit
             if (_closed)
                 return;
             _closed = true;
+            (Image as IDisposable)?.Dispose();
 
             try
             {

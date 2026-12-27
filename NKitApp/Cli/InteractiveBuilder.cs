@@ -229,7 +229,7 @@ namespace Nanook.NKit.App.Cli
         // Whether an option is worth showing once a single system is chosen. Returns true for every
         // option while no system is set (auto-detect spans systems). When a system IS set, hide
         // options that can never apply to it:
-        //   • keys   - only WiiU/PS3/XBox/XBox360 consume key files.
+        //   • keys   - only WiiU/Switch/PS3/XBox/XBox360 consume key files.
         //   • fix-*  - only where the fix task has a real processing path for that system.
         // All other options remain visible (their per-system relevance is resolved at run time).
         private static bool AppliesToSystem(CliOption o, string system, string verb)
@@ -242,7 +242,7 @@ namespace Nanook.NKit.App.Cli
             switch (o.Canonical)
             {
                 case "keys":
-                    return sys is SystemType.WiiU or SystemType.PS3 or SystemType.XBox or SystemType.XBox360;
+                    return sys is SystemType.WiiU or SystemType.Switch or SystemType.PS3 or SystemType.XBox or SystemType.XBox360;
                 case "fix-info":
                 case "fix-files":
                     // Gate to systems the *fix* task can actually process (GameCube/Wii/PS3 at runtime).

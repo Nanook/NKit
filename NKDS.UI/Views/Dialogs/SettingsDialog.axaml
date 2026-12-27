@@ -298,6 +298,18 @@
                             </Button>
                         </Grid>
 
+                        <TextBlock Text="Switch keys (optional)"
+                                   FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                        <Grid ColumnDefinitions="*, 40">
+                            <TextBox Text="{Binding SwitchKeysPath}" PlaceholderText="prod.keys file or folder"
+                                     ToolTip.Tip="Verify signed NCA headers and CNMT content. Leave empty for package and content ID checks."/>
+                            <Button Grid.Column="1" Classes="PathButton" Command="{Binding BrowseSwitchKeysCommand}"
+                                    ToolTip.Tip="Select prod.keys">
+                                <materialIcons:MaterialIcon Kind="FileKeyOutline" Width="18" Height="18"/>
+                            </Button>
+                        </Grid>
+
                         <!-- PS3 Keys -->
                         <TextBlock Text="PS3 Keys"
                                    FontSize="14"

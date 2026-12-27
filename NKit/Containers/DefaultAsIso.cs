@@ -37,7 +37,8 @@ namespace Nanook.NKit.Container
             _stream = stream;
             _allowSeek = allowSeek;
 
-            _format = _indexFileType == IndexFileType.Cue ? ContainerType.Cue
+            _format = _indexFileType == IndexFileType.None && _id.ReadString(0, 4) == "PFS0" ? ContainerType.Nsp
+                    : _indexFileType == IndexFileType.Cue ? ContainerType.Cue
                     : (_indexFileType == IndexFileType.Gdi ? ContainerType.Gdi
                     : (_id.ReadString(0, 4) == ".SFB" ? ContainerType.Ps3Jb
                     : ContainerType.Iso));

@@ -16,6 +16,7 @@ namespace Nanook.NKit
         private string _fixInfo;
         private string _fixFiles;
         private string _keys;
+        internal string KeysPath => _keys;
         private DatManager _datManager;
         public int KeyBits => 128;
         public IFixData _fixData;

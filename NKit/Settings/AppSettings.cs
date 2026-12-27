@@ -214,8 +214,11 @@ namespace Nanook.NKit
                     }
                 }
 
-                if (rootParams.ContainsKey("system") && !string.IsNullOrWhiteSpace(rootParams["system"]))
-                    this.SystemType = (SystemType)Enum.Parse(typeof(SystemType), rootParams["system"], true); //filter system
+                // Honor --system before probing folders that need system-specific keys.
+                if (CmdLineValues == null || !CmdLineValues.TryGetValue("system", out string systemFilter))
+                    rootParams.TryGetValue("system", out systemFilter);
+                if (!string.IsNullOrWhiteSpace(systemFilter))
+                    this.SystemType = (SystemType)Enum.Parse(typeof(SystemType), systemFilter, true);
 
                 if (rootParams.ContainsKey("tmp") && (rootParams["tmp"] ?? "").Contains("$system$"))
                     throw new HandledException($"Configuration error: 'tmp' cannot contain '$system$' [{ConfigSource}]: {ConfigFile?.Name}");
@@ -273,6 +276,19 @@ namespace Nanook.NKit
                             throw new HandledException("Configuration error: config '{0}' root level only and not permitted in system {1}", String.Join(", ", sys.ErrorRootOnlyParamsInSystem), (string)sysItm.Key);
 
                         _systemSettings.Add(sys.SystemType, sys);
+                    }
+
+                    // Older configuration files have no Switch section. Never inherit another
+                    // console's keys or conversion format when the input is a Standard NSP.
+                    if (_systemSettings.Count > 0 && !_systemSettings.ContainsKey(SystemType.Switch)
+                        && !_systemSettings.ContainsKey(SystemType.NotSet))
+                    {
+                        var defaults = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase)
+                        {
+                            ["format"] = ConfigSettingsConstants.FormatNsp
+                        };
+                        _systemSettings.Add(SystemType.Switch, new SystemSettings(rootParams, "switch", defaults,
+                            this.CmdLineValues, this._log, _configManager));
                     }
                 }
             }
@@ -769,6 +785,7 @@ namespace Nanook.NKit
                 (SystemType.GameCube, "gamecube"),
                 (SystemType.Wii, "wii"),
                 (SystemType.WiiU, "wiiu"),
+                (SystemType.Switch, "switch"),
                 (SystemType.PS1, "ps1"),
                 (SystemType.PS2, "ps2"),
                 (SystemType.PS3, "ps3"),
@@ -788,7 +805,7 @@ namespace Nanook.NKit
                 sb.AppendLine("    dat: ");
 
                 // Add keys for systems that need them
-                if (systemType == SystemType.Wii || systemType == SystemType.WiiU || systemType == SystemType.PS3)
+                if (systemType == SystemType.Wii || ConfigSettingsDefaults.IsKeysSupported(systemType))
                 {
                     sb.AppendLine("    keys: ");
                 }

@@ -202,6 +202,8 @@ namespace Nanook.NKit.Configuration
 
             // Use the new DefaultPathProvider for path defaults
             UiPathDefaults pathDefaults = _pathProvider.GetModeOptimizedDefaults(_context);
+            if (systemType == SystemType.Switch)
+                pathDefaults.Keys = ConfigSettingsConstants.SwitchKeysPath;
 
             // Get other defaults from configuration provider
             UiGeneralDefaults generalDefaults = ConfigSettingsDefaults.GetUiGeneralDefaults();

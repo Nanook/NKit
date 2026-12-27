@@ -56,6 +56,7 @@ namespace Nanook.NKit.Dats
                     DatCollectionType.NoIntro, new Dictionary<SystemType, string>()
                     {
                         { SystemType.WiiU, "Nintendo - Wii U *.dat" },
+                        { SystemType.Switch, "Nintendo - Switch *.dat" },
                     }
                 }
             };

@@ -17,7 +17,7 @@ namespace Nanook.NKit
         // The systems a user can meaningfully target (excludes NotSet; Default is the ISO fallback).
         private static readonly SystemType[] _selectableSystems =
         {
-            SystemType.GameCube, SystemType.Wii, SystemType.WiiU,
+            SystemType.GameCube, SystemType.Wii, SystemType.WiiU, SystemType.Switch,
             SystemType.PS1, SystemType.PS2, SystemType.PS3, SystemType.PSP,
             SystemType.Dreamcast, SystemType.Saturn, SystemType.SegaCD, SystemType.CDi,
             SystemType.PcEngine, SystemType.XBox, SystemType.XBox360, SystemType.Default,

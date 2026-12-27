@@ -181,6 +181,17 @@ namespace Nanook.NKit
             this.FixFiles = getPath(Param.fixFiles, null);
             this.Dat = getPath(Param.dat, null);
             this.Keys = getPath(Param.keys, null);
+            if (imageSystemType == SystemType.Switch)
+            {
+                // The default file is optional for NSP. An explicit override
+                // must never silently downgrade to a keyless verification.
+                string configured = getVal(Param.keys);
+                if (string.IsNullOrEmpty(configured) || configured == ConfigSettingsConstants.SwitchKeysPath)
+                {
+                    string path = expandPath(expand(ConfigSettingsConstants.SwitchKeysPath, Param.keys), null);
+                    this.Keys = File.Exists(path) ? path : null;
+                }
+            }
             this.ResultsOut = getPath(Param.resultsOut, null);
 
             // Initialize dat collections (these are global settings, not paths)
@@ -411,6 +422,8 @@ namespace Nanook.NKit
                 // Use configuration service to determine appropriate extension based on system
                 IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(this.SystemType);
 
+                if (this.SystemType == SystemType.Switch)
+                    return ConfigSettingsConstants.FormatNsp;
                 // Prefer ISO for systems that support it, otherwise use CUE
                 if (supportedFormats.Contains(ConfigSettingsConstants.FormatIso, StringComparer.OrdinalIgnoreCase))
                 {

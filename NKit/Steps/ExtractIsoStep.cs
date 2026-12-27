@@ -9,6 +9,15 @@ using Path = System.IO.Path;
 namespace Nanook.NKit
 {
 
+    // CDN export includes every member, and the Switch reader scans the entire
+    // package (including its header) for verification even during extraction.
+    internal sealed class ExtractSwitchCdnStep : ExtractIsoStep
+    {
+        internal ExtractSwitchCdnStep(IStepContextConstruct context) : base(context) { }
+        internal override bool ContractFullScan => true;
+        internal override bool ContractIsLossy => false;
+    }
+
     internal class ExtractIsoStep : StepBase, IStep
     {
         private IStepContext _context;

@@ -267,6 +267,9 @@ namespace NKit.Ui.Services
 
                 // For simple formats without parameters, return just the format name
                 ConfigSettingsConstants.FormatIso or
+                ConfigSettingsConstants.FormatNsp or
+                ConfigSettingsConstants.FormatNsz or
+                ConfigSettingsConstants.FormatCdn or
                 ConfigSettingsConstants.FormatApp or
                 ConfigSettingsConstants.FormatWux or
                 ConfigSettingsConstants.FormatLoadiine or

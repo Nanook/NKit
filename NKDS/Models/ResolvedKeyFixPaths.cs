@@ -8,6 +8,7 @@ namespace NKDS.Models;
 public sealed class ResolvedKeyFixPaths
 {
     public string WiiUKeysPath { get; init; }
+    public string SwitchKeysPath { get; init; }
     public string Ps3KeysPath { get; init; }
     public string GameCubeFixInfoPath { get; init; }
     public string GameCubeFixFilesPath { get; init; }

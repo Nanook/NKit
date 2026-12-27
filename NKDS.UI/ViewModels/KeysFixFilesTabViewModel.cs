@@ -16,6 +16,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
     private bool _suppressPersist;
 
     private string _wiiUKeysPath = "";
+    private string _switchKeysPath = "";
     private string _ps3KeysPath = "";
     private string _gameCubeFixInfoPath = "";
     private string _gameCubeFixFilesPath = "";
@@ -35,6 +36,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
 
         // Browse commands - folder picker for keys and fix files directories, file picker for fix info files
         BrowseWiiUKeysCommand = ReactiveCommand.CreateFromTask(BrowseWiiUKeysAsync);
+        BrowseSwitchKeysCommand = ReactiveCommand.CreateFromTask(BrowseSwitchKeysAsync);
         BrowseWiiUKeysArchiveCommand = ReactiveCommand.CreateFromTask(BrowseWiiUKeysArchiveAsync);
         BrowsePs3KeysCommand = ReactiveCommand.CreateFromTask(BrowsePs3KeysAsync);
         BrowsePs3KeysArchiveCommand = ReactiveCommand.CreateFromTask(BrowsePs3KeysArchiveAsync);
@@ -80,6 +82,16 @@ public class KeysFixFilesTabViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _wiiUKeysPath, value);
+            PersistPaths();
+        }
+    }
+
+    public string SwitchKeysPath
+    {
+        get => _switchKeysPath;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _switchKeysPath, value);
             PersistPaths();
         }
     }
@@ -183,6 +195,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
     /// Used for keys archive paths (zip files containing encryption keys).
     /// </summary>
     public Interaction<RxVoid, string?> ShowKeysArchivePicker { get; } = new();
+    public Interaction<RxVoid, string?> ShowSwitchKeysPicker { get; } = new();
 
     // --- Browse commands ---
 
@@ -191,6 +204,9 @@ public class KeysFixFilesTabViewModel : ViewModelBase
 
     /// <summary>Browse for WiiU keys archive file.</summary>
     public ReactiveCommand<RxVoid, RxVoid> BrowseWiiUKeysArchiveCommand { get; }
+
+    /// <summary>Browse for the Switch folder containing prod.keys.</summary>
+    public ReactiveCommand<RxVoid, RxVoid> BrowseSwitchKeysCommand { get; }
 
     /// <summary>Browse for PS3 keys folder.</summary>
     public ReactiveCommand<RxVoid, RxVoid> BrowsePs3KeysCommand { get; }
@@ -230,6 +246,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
     {
         KeysAndFixPathsConfig paths = _configService.KeysAndFixPaths;
         _wiiUKeysPath = paths.WiiUKeysPath;
+        _switchKeysPath = paths.SwitchKeysPath;
         _ps3KeysPath = paths.Ps3KeysPath;
         _gameCubeFixInfoPath = paths.GameCubeFixInfoPath;
         _gameCubeFixFilesPath = paths.GameCubeFixFilesPath;
@@ -247,6 +264,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
         KeysAndFixPathsConfig config = new KeysAndFixPathsConfig
         {
             WiiUKeysPath = _wiiUKeysPath,
+            SwitchKeysPath = _switchKeysPath,
             Ps3KeysPath = _ps3KeysPath,
             GameCubeFixInfoPath = _gameCubeFixInfoPath,
             GameCubeFixFilesPath = _gameCubeFixFilesPath,
@@ -267,6 +285,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
 
         // Raise property changed for all path properties so the UI refreshes
         this.RaisePropertyChanged(nameof(WiiUKeysPath));
+        this.RaisePropertyChanged(nameof(SwitchKeysPath));
         this.RaisePropertyChanged(nameof(Ps3KeysPath));
         this.RaisePropertyChanged(nameof(GameCubeFixInfoPath));
         this.RaisePropertyChanged(nameof(GameCubeFixFilesPath));
@@ -285,6 +304,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
         KeysAndFixPathsConfig config = new KeysAndFixPathsConfig
         {
             WiiUKeysPath = _wiiUKeysPath,
+            SwitchKeysPath = _switchKeysPath,
             Ps3KeysPath = _ps3KeysPath,
             GameCubeFixInfoPath = _gameCubeFixInfoPath,
             GameCubeFixFilesPath = _gameCubeFixFilesPath,
@@ -304,6 +324,13 @@ public class KeysFixFilesTabViewModel : ViewModelBase
         string? path = await ShowFolderPicker.Handle(RxVoid.Default);
         if (!string.IsNullOrEmpty(path))
             WiiUKeysPath = PathResolver.ToStorable(path);
+    }
+
+    private async Task BrowseSwitchKeysAsync()
+    {
+        string? path = await ShowSwitchKeysPicker.Handle(RxVoid.Default);
+        if (!string.IsNullOrEmpty(path))
+            SwitchKeysPath = PathResolver.ToStorable(path);
     }
 
     private async Task BrowseWiiUKeysArchiveAsync()
