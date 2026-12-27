@@ -186,9 +186,22 @@ public class ExportDialogViewModel : ViewModelBase
                     Level = IsEncodingWithLevel(row.SelectedEncoding) ? row.SelectedLevel : null,
                     BlockSize = row.SelectedBlockSize
                 },
+                "chd" => new FormatOptionsEntry
+                {
+                    Encoding = row.SelectedEncoding,
+                    Level = row.SelectedLevel,
+                    BlockSize = row.SelectedBlockSize
+                },
                 "ciso" or "wbfs" => new FormatOptionsEntry
                 {
                     Lossless = row.Lossless
+                },
+                "cue" or "binmerge" => new FormatOptionsEntry
+                {
+                    CueType    = row.SelectedCueType,
+                    BinaryExt  = row.SelectedCueBinaryExt,
+                    AudioExt   = row.SelectedCueAudioExt,
+                    SectorSize = row.SelectedCueSectorSize
                 },
                 _ => null
             };

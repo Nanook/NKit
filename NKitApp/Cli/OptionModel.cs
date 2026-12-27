@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Nanook.NKit.App.Cli
@@ -229,7 +229,18 @@ namespace Nanook.NKit.App.Cli
                     "  zso    compressed (ISO systems). zso:level:blockSize:parallelism   (level ignored) e.g. zso::16k:4\n" +
                     "  iso    XBox/XBox360, plain ISO.  iso (no parameters)\n" +
                     "  xiso   XBox, rewritten XDVDFS.   xiso (no parameters)\n" +
-                    "  cue    Redump cue/bin.           cue:split | cue:joined   e.g. cue  |  cue:joined\n" +
+                    "  chd    CHD V5 (all ISO-family).  chd:codec:level:blockSize:parallelism\n" +
+                    "         codec = zstd | zlib | lzma   level = 1-9 (NKit-normalised)\n" +
+                    "         default: chd:zstd:9:1m:4   -  also accepts dual format: iso/chd or cso/chd\n" +
+                    "         e.g. chd  |  chd:lzma  |  chd:zlib:7:1m:4  |  cso:9:16k:4/chd\n" +
+                    "  cue    CUE/BIN output.           cue[:type[:binExt[:audioExt[:sub[:sectorSize]]]]]\n" +
+                    "         type = (blank)=source | split | joined   binExt = bin | img | iso\n" +
+                    "         audioExt = bin | wav | flac              sub = sub (keep subchannel) | (blank)\n" +
+                    "         sectorSize = 2352 (raw) | 2048 (cooked)  bare 'cue' = source-faithful\n" +
+                    "         e.g. cue  |  cue:split  |  cue:split:bin:bin:sub  |  cue:split:bin:bin::2352\n" +
+                    "  binmerge  Merge/split cue/bin.  binmerge | binmerge:split\n" +
+                    "         binmerge         → merge multi-BIN to a single CUE+BIN (alias: cue:joined)\n" +
+                    "         binmerge:split   → split single BIN to per-track BINs (alias: cue:split)\n" +
                     "  gdi    Dreamcast TOSEC.          gdi (no parameters)\n" +
                     "\n" +
                     "DUAL FORMAT (all ISO9660/CD systems - PS1, PS2, PS3, Saturn, SegaCD, CD-i, PC Engine,\n" +
@@ -255,8 +266,15 @@ namespace Nanook.NKit.App.Cli
                     new OptionExample("cso:9:2k:4",          "PSP CSO",                 "psp"),
                     new OptionExample("iso",                 "XBox ISO",                "xbox", "xbox360"),
                     new OptionExample("xiso",                "XBox rewritten ISO",      "xbox"),
-                    new OptionExample("cue",                 "redump cue/bin",          "ps1", "saturn", "segacd", "cdi", "pcengine", "dreamcast"),
-                    new OptionExample("cue:joined",          "single joined bin",       "ps1", "saturn", "segacd", "cdi", "pcengine"),
+                    new OptionExample("chd",                 "CHD V5 (zstd, default)",  "ps1", "ps2", "ps3", "saturn", "segacd", "cdi", "pcengine", "dreamcast", "default"),
+                    new OptionExample("chd:lzma",            "CHD V5 lzma codec",       "ps1", "ps2", "ps3", "saturn", "segacd", "cdi", "pcengine", "dreamcast", "default"),
+                    new OptionExample("cso:9:16k:4/chd",     "iso/CHD dual",            "ps1", "ps2", "ps3", "saturn", "segacd", "cdi", "pcengine"),
+                    new OptionExample("cue",                 "source-faithful (matches input layout)", "ps1", "saturn", "segacd", "cdi", "pcengine", "dreamcast"),
+                    new OptionExample("cue:split:bin:bin::2352", "explicit Redump-standard",           "ps1", "saturn", "segacd", "cdi", "pcengine"),
+                    new OptionExample("cue:joined",          "single joined bin",                      "ps1", "saturn", "segacd", "cdi", "pcengine"),
+                    new OptionExample("cue:split:bin:bin:sub","split with subchannel",                 "ps1", "saturn", "segacd", "cdi", "pcengine"),
+                    new OptionExample("binmerge",            "merge multi-BIN to single BIN", "ps1", "ps2", "ps3", "saturn", "segacd", "cdi", "pcengine", "dreamcast"),
+                    new OptionExample("binmerge:split",      "split single BIN to per-track BINs", "ps1", "saturn", "segacd", "cdi", "pcengine"),
                     new OptionExample("gdi",                 "Dreamcast GDI (tosec)",   "dreamcast"),
                 }),
             new CliOption("mask", "m", new[] { "extract" }, OptionKind.Mask, false, true,

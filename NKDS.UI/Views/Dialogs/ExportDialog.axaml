@@ -53,7 +53,7 @@
             <!-- Format Grid -->
             <StackPanel Spacing="4">
                 <TextBlock Text="Export Formats:" FontWeight="SemiBold" Opacity="0.85"/>
-                <ItemsControl ItemsSource="{Binding FormatRows}">
+                    <ItemsControl ItemsSource="{Binding FormatRows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FormatRowViewModel">
                             <DockPanel Margin="0,4">
@@ -62,36 +62,61 @@
                                            VerticalAlignment="Center"
                                            Width="140"
                                            Opacity="0.85"/>
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <ComboBox ItemsSource="{Binding TargetFormats}"
-                                              SelectedItem="{Binding SelectedTargetFormat}"
-                                              MinWidth="120"/>
-                                    <!-- Format options wrapper: visible only when format has options -->
-                                    <StackPanel Orientation="Horizontal"
-                                                Spacing="4"
-                                                VerticalAlignment="Center"
-                                                IsVisible="{Binding HasFormatOptions}">
-                                        <!-- RVZ options panel -->
+                                <StackPanel Orientation="Vertical" Spacing="4">
+                                    <!-- Row 1: format selector + RVZ/CHD/Lossless options -->
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <ComboBox ItemsSource="{Binding TargetFormats}"
+                                                  SelectedItem="{Binding SelectedTargetFormat}"
+                                                  MinWidth="120"/>
+                                        <!-- Format options wrapper: visible only when format has options -->
                                         <StackPanel Orientation="Horizontal"
                                                     Spacing="4"
-                                                    IsVisible="{Binding IsRvzOptionsVisible}">
-                                            <ComboBox ItemsSource="{Binding EncodingTypes}"
-                                                      SelectedItem="{Binding SelectedEncoding}"
-                                                      MinWidth="80"/>
-                                            <ComboBox ItemsSource="{Binding CompressionLevels}"
-                                                      SelectedItem="{Binding SelectedLevel}"
-                                                      MinWidth="55"
-                                                      IsVisible="{Binding IsLevelVisible}"/>
-                                            <ComboBox ItemsSource="{Binding BlockSizes}"
-                                                      SelectedItem="{Binding SelectedBlockSize}"
-                                                      MinWidth="80"/>
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding HasFormatOptions}">
+                                            <!-- RVZ/CHD options panel -->
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4"
+                                                        IsVisible="{Binding IsRvzOptionsVisible}">
+                                                <ComboBox ItemsSource="{Binding EncodingTypes}"
+                                                          SelectedItem="{Binding SelectedEncoding}"
+                                                          MinWidth="80"/>
+                                                <ComboBox ItemsSource="{Binding CompressionLevels}"
+                                                          SelectedItem="{Binding SelectedLevel}"
+                                                          MinWidth="55"
+                                                          IsVisible="{Binding IsLevelVisible}"/>
+                                                <ComboBox ItemsSource="{Binding BlockSizes}"
+                                                          SelectedItem="{Binding SelectedBlockSize}"
+                                                          MinWidth="80"/>
+                                            </StackPanel>
+                                            <!-- Lossless checkbox for CISO/WBFS -->
+                                            <CheckBox Content="Lossless"
+                                                      IsChecked="{Binding Lossless}"
+                                                      IsVisible="{Binding IsLosslessVisible}"
+                                                      Margin="4,0,0,0"
+                                                      VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <!-- Lossless checkbox for CISO/WBFS -->
-                                        <CheckBox Content="Lossless"
-                                                  IsChecked="{Binding Lossless}"
-                                                  IsVisible="{Binding IsLosslessVisible}"
-                                                  Margin="4,0,0,0"
-                                                  VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <!-- Row 2: CUE sub-options (type, binary, audio, sector size) -->
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="4"
+                                                IsVisible="{Binding IsCueOptionsVisible}">
+                                        <ComboBox ItemsSource="{Binding CueTypeOptions}"
+                                                  SelectedItem="{Binding SelectedCueType}"
+                                                  MinWidth="80"
+                                                  ToolTip.Tip="Track layout: source = match input, split = one file per track, joined = single file"/>
+                                        <ComboBox ItemsSource="{Binding CueBinaryExtOptions}"
+                                                  SelectedItem="{Binding SelectedCueBinaryExt}"
+                                                  MinWidth="80"
+                                                  ToolTip.Tip="Data track file extension"/>
+                                        <ComboBox ItemsSource="{Binding CueAudioExtOptions}"
+                                                  SelectedItem="{Binding SelectedCueAudioExt}"
+                                                  MinWidth="80"
+                                                  IsVisible="{Binding IsCueAudioExtVisible}"
+                                                  ToolTip.Tip="Audio track file extension (split mode only)"/>
+                                        <ComboBox ItemsSource="{Binding CueSectorSizeOptions}"
+                                                  SelectedItem="{Binding SelectedCueSectorSize}"
+                                                  MinWidth="90"
+                                                  ToolTip.Tip="Sector size: (source) = match input, 2352 = raw with EDC/ECC, 2048 = cooked data only"/>
                                     </StackPanel>
                                 </StackPanel>
                             </DockPanel>

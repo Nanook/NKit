@@ -1,4 +1,4 @@
-namespace Nanook.NKit.Configuration
+﻿namespace Nanook.NKit.Configuration
 {
     /// <summary>
     /// Provides default values for NKit configuration settings.
@@ -34,14 +34,14 @@ namespace Nanook.NKit.Configuration
             return systemType switch
             {
                 SystemType.GameCube or SystemType.Wii => "rvz:zstd:19:128kb:16",
-                SystemType.PS3 => "deciso/cue:split:bin:bin:sub",
+                SystemType.PS3 => "deciso/cue",
                 SystemType.PSP => "cso:9:2kb:4",
-                SystemType.PS1 or SystemType.PS2 => "cso:9:2kb:4/cue:split:bin:bin:sub",
+                SystemType.PS1 or SystemType.PS2 => "cso:9:2kb:4/cue",
                 SystemType.XBox or SystemType.XBox360 => ConfigSettingsConstants.FormatIso,
                 SystemType.WiiU => $"{ConfigSettingsConstants.FormatWux}/{ConfigSettingsConstants.FormatWua}",
-                SystemType.Dreamcast => "cue:split:bin:bin:sub", // Index-only system - single format string, not dual
-                SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD => "iso/cue:split:bin:bin:sub", // Dual format systems
-                _ => "iso/cue:split:bin:bin:sub"
+                SystemType.Dreamcast => "cue", // Index-only system - bare source-faithful
+                SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD => "iso/cue", // Dual format systems
+                _ => "iso/cue"
             };
         }
 
@@ -71,7 +71,7 @@ namespace Nanook.NKit.Configuration
                 "wua" => "wua",
                 "xiso" => "xiso",
                 "gdi" => "gdi",
-                "cue" => "cue:split:bin:bin:sub",
+                "cue" => "cue",
                 "nkitiso" => "nkitiso",
                 ConfigSettingsConstants.FormatChd => $"{ConfigSettingsConstants.FormatChd}:{ConfigSettingsConstants.ChdDefaultCodecs}:{ConfigSettingsConstants.ChdDefaultLevel}:{ConfigSettingsConstants.ChdDefaultBlockSize}:{ConfigSettingsConstants.ChdDefaultParallelism}",                _ => GetFullDefaultFormat(systemType)
             };
@@ -220,7 +220,7 @@ namespace Nanook.NKit.Configuration
         /// <summary>
         /// Gets default CUE type
         /// </summary>
-        public static string GetDefaultCueType() => ConfigSettingsConstants.CueTypeSplit;
+        public static string GetDefaultCueType() => ConfigSettingsConstants.CueTypeSource;
 
         /// <summary>
         /// Gets default binary extension
@@ -309,7 +309,7 @@ namespace Nanook.NKit.Configuration
             {
                 ConfigSettingsConstants.FormatRvz => encoding == ConfigSettingsConstants.EncodingZStd || encoding == ConfigSettingsConstants.EncodingLzma,
                 ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso => true,
-                ConfigSettingsConstants.FormatChd => encoding?.ToLowerInvariant() != ConfigSettingsConstants.EncodingNone,  // CHD supports levels 0–9 for all codecs except none
+                ConfigSettingsConstants.FormatChd => encoding?.ToLowerInvariant() != ConfigSettingsConstants.EncodingNone,  // CHD supports levels 0-9 for all codecs except none
                 _ => false
             };
         }

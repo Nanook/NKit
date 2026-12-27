@@ -229,8 +229,10 @@ sys:
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
     #format: chd:lzma,zlib:5:4k:16 #CHD V5 (single-image or multi-track) - format:codecs:level:hunkSize:parallelism
   ps2:
     base-in: 
@@ -240,8 +242,7 @@ sys:
     #ps2 format has 2 in 1: iso format / cue format joined by '/'
     format: cso:9:16k:4/cue:split    #format:level(9):blockSize(16k):parallelism(4)/cue:split(or joined)
     #format: zso::16k:4/cue:split    #format:level(ignored):blockSize(16k):parallelism(4)/cue:split(or joined)
-    #format: chd:lzma,zlib:5:4k:16   #CHD V5 - format:codecs:level:hunkSize:parallelism (dual-format: chd covers both image and CD-ROM sources)
-  ps3:
+    #format: chd                     #CHD V5 dual-format (zstd:9:1mb) - covers both ISO and CD-ROM sources
     base-in: 
     keys: $configPath$/keys/$system$/*.zip           #remove *.zip if using a directory of keys
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
@@ -252,7 +253,8 @@ sys:
     format: deciso
     #format: cso:9:16k:4         #format:level(9):blockSize(16k):parallelism(4)
     #format: zso::16k:4          #format:level(ignored):blockSize(16k):parallelism(4)
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 (decrypted data stored; key embedded in NKit header) - format:codecs:level:hunkSize:parallelism
+    #format: chd                 #CHD V5 (zstd:9:1mb) - decrypted data; key embedded in NKit header
+    #format: chd:lzma            #CHD V5 lzma codec
   psp:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
@@ -260,7 +262,6 @@ sys:
     #mask: ri:^(.*)$             #select all files - regex mode
     format: cso:9:2k:4           #format:level(9):blockSize(2k):parallelism(4)
     #format: zso::2k:4           #format:level(ignored):blockSize(2k):parallelism(4)
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
   dreamcast:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
@@ -268,44 +269,55 @@ sys:
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
     format: cue                  #format(cue|gdi) - cue=redump, gdi=tosec
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 GD-ROM - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN
+    #format: chd                 #CHD V5 GD-ROM (zstd:9:1mb)
   saturn:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
+    #format: chd                 #CHD V5 (zstd:9:1mb)
   segaCd:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
+    #format: chd                 #CHD V5 (zstd:9:1mb)
   cdi: 
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
+    #format: chd                 #CHD V5 (zstd:9:1mb)
   pcEngine:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
+    #format: chd                 #CHD V5 (zstd:9:1mb)
   default:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted
     mask: mi:*                   #select all files - mask mode
     #mask: ri:^(.*)$             #select all files - regex mode
-    format: cue                  #format(cue:split or cue:joined)
+    format: cue                  #format(cue:split or cue:joined or binmerge or binmerge:split)
     #format: cue:joined
-    #format: chd:lzma,zlib:5:4k:16 #CHD V5 - format:codecs:level:hunkSize:parallelism
+    #format: binmerge            #merge multi-BIN to single BIN (alias for cue:joined)
+    #format: binmerge:split      #split single BIN to per-track BINs (alias for cue:split)
+    #format: chd                 #CHD V5 (zstd:9:1mb)

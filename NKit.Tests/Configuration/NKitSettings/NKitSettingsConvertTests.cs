@@ -57,13 +57,13 @@ namespace NKit.Tests.Configuration.NKitSettings
         [InlineData(SystemType.XBox360, "iso", "iso", null)]
         [InlineData(SystemType.WiiU, "wux/wua", "wux", "wua")]
         [InlineData(SystemType.Dreamcast, "cue:split:bin:bin:sub", null, "cue")]
-        [InlineData(SystemType.PS3, "deciso/cue:split:bin:bin:sub", "deciso", "cue")]
-        [InlineData(SystemType.PS1, "cso:9:2kb:4/cue:split:bin:bin:sub", "cso", "cue")]
-        [InlineData(SystemType.PS2, "cso:9:2kb:4/cue:split:bin:bin:sub", "cso", "cue")]
-        [InlineData(SystemType.PcEngine, "iso/cue:split:bin:bin:sub", "iso", "cue")]
-        [InlineData(SystemType.CDi, "iso/cue:split:bin:bin:sub", "iso", "cue")]
-        [InlineData(SystemType.Saturn, "iso/cue:split:bin:bin:sub", "iso", "cue")]
-        [InlineData(SystemType.SegaCD, "iso/cue:split:bin:bin:sub", "iso", "cue")]
+        [InlineData(SystemType.PS3, "deciso/cue", "deciso", "cue")]
+        [InlineData(SystemType.PS1, "cso:9:2kb:4/cue", "cso", "cue")]
+        [InlineData(SystemType.PS2, "cso:9:2kb:4/cue", "cso", "cue")]
+        [InlineData(SystemType.PcEngine, "iso/cue", "iso", "cue")]
+        [InlineData(SystemType.CDi, "iso/cue", "iso", "cue")]
+        [InlineData(SystemType.Saturn, "iso/cue", "iso", "cue")]
+        [InlineData(SystemType.SegaCD, "iso/cue", "iso", "cue")]
         public void GetDefaultSettings_AppliesCorrectDefaults(
             SystemType systemType, string expectedDefaultFormat, string expectedSingleFormat, string expectedIndexedFormat)
         {
@@ -82,35 +82,36 @@ namespace NKit.Tests.Configuration.NKitSettings
 
         [Theory(DisplayName = "System switching clears incompatible formats correctly")]
         // Single → Index Only
-        [InlineData(SystemType.XBox, SystemType.Dreamcast, "iso", "", "cue", "cue")]
-        [InlineData(SystemType.GameCube, SystemType.Dreamcast, "rvz", "", "cue", "cue")]
-        [InlineData(SystemType.PSP, SystemType.Dreamcast, "cso", "", "cue", "cue")]
+        [InlineData(SystemType.XBox, SystemType.Dreamcast, "iso", "", "cue", "cue", null)]
+        [InlineData(SystemType.GameCube, SystemType.Dreamcast, "rvz", "", "cue", "cue", null)]
+        [InlineData(SystemType.PSP, SystemType.Dreamcast, "cso", "", "cue", "cue", null)]
 
         // Index Only → Single
-        [InlineData(SystemType.Dreamcast, SystemType.GameCube, "cue", "rvz", "", "")]
-        [InlineData(SystemType.Dreamcast, SystemType.XBox, "cue", "iso", "", "")]
-        [InlineData(SystemType.Dreamcast, SystemType.PSP, "cue", "cso", "", "")]
+        [InlineData(SystemType.Dreamcast, SystemType.GameCube, "cue", "rvz", "", "", null)]
+        [InlineData(SystemType.Dreamcast, SystemType.XBox, "cue", "iso", "", "", null)]
+        [InlineData(SystemType.Dreamcast, SystemType.PSP, "cue", "cso", "", "", null)]
 
         // Dual → Single Only
-        [InlineData(SystemType.PS1, SystemType.PSP, "cso/cue", "cso", "", "")]
-        [InlineData(SystemType.Saturn, SystemType.GameCube, "iso/cue", "rvz", "", "")]
-        [InlineData(SystemType.PcEngine, SystemType.XBox, "iso/cue", "iso", "", "")]
+        [InlineData(SystemType.PS1, SystemType.PSP, "cso/cue", "cso", "", "", null)]
+        [InlineData(SystemType.Saturn, SystemType.GameCube, "iso/cue", "rvz", "", "", null)]
+        [InlineData(SystemType.PcEngine, SystemType.XBox, "iso/cue", "iso", "", "", null)]
 
         // Single Only → Dual
-        [InlineData(SystemType.GameCube, SystemType.PS1, "rvz", "cso", "cue", "cue")]
-        [InlineData(SystemType.XBox, SystemType.Saturn, "iso", "iso", "cue", "cue")]
-        [InlineData(SystemType.PSP, SystemType.PcEngine, "cso", "iso", "cue", "cue")]
+        [InlineData(SystemType.GameCube, SystemType.PS1, "rvz", "cso", "cue", "cue", null)]
+        [InlineData(SystemType.XBox, SystemType.Saturn, "iso", "iso", "cue", "cue", null)]
+        [InlineData(SystemType.PSP, SystemType.PcEngine, "cso", "iso", "cue", "cue", null)]
 
-        // Index Only → Dual
-        [InlineData(SystemType.Dreamcast, SystemType.PS3, "cue", "deciso", "cue", "cue")]
-        [InlineData(SystemType.Dreamcast, SystemType.PS1, "cue", "cso", "cue", "cue")]
+        // Index Only → Dual (CueType="split" from Dreamcast is preserved during system switch)
+        [InlineData(SystemType.Dreamcast, SystemType.PS3, "cue", "deciso", "cue", "cue", "deciso/cue:split:bin:bin:sub")]
+        [InlineData(SystemType.Dreamcast, SystemType.PS1, "cue", "cso", "cue", "cue", "cso:9:2kb:4/cue:split:bin:bin:sub")]
 
         // Dual → Dual (different defaults)
-        [InlineData(SystemType.PS1, SystemType.PS3, "cso/cue", "deciso", "cue", "cue")]
-        [InlineData(SystemType.Saturn, SystemType.PcEngine, "iso/cue", "iso", "cue", "cue")]
+        [InlineData(SystemType.PS1, SystemType.PS3, "cso/cue", "deciso", "cue", "cue", null)]
+        [InlineData(SystemType.Saturn, SystemType.PcEngine, "iso/cue", "iso", "cue", "cue", null)]
         public void SystemSwitching_ClearsIncompatibleFormats(
             SystemType fromSystem, SystemType toSystem, string initialFormat,
-            string expectedSingleFormat, string expectedIndexedFormat, string expectedToIndexedFormat)
+            string expectedSingleFormat, string expectedIndexedFormat, string expectedToIndexedFormat,
+            string expectedConvert)
         {
             // Arrange
             global::NKit.Ui.Models.NKitSettings settings = global::NKit.Ui.Models.NKitSettings.GetDefaultSettings(fromSystem, TaskType.Convert);
@@ -121,7 +122,8 @@ namespace NKit.Tests.Configuration.NKitSettings
 
             // Assert
             SystemCapability testData = SystemCapabilitiesTestData.GetSystemCapability(toSystem);
-            Assert.Equal(testData.DefaultFormat, settings.Convert);
+            string expected = expectedConvert ?? testData.DefaultFormat;
+            Assert.Equal(expected, settings.Convert);
             Assert.Equal(expectedSingleFormat, settings.ConvertSingleFormat ?? string.Empty);
             Assert.Equal(expectedToIndexedFormat, settings.ConvertIndexedFormat ?? string.Empty);
         }
@@ -204,7 +206,7 @@ namespace NKit.Tests.Configuration.NKitSettings
 
         // Simple generation (appropriate systems)
         [InlineData(SystemType.GameCube, "iso", "", "", "", "", "", false, "", "", "", "iso")]
-        [InlineData(SystemType.PS3, "deciso", "", "", "", "", "", false, "", "", "", "deciso/cue:split:bin:bin:sub")]
+        [InlineData(SystemType.PS3, "deciso", "", "", "", "", "", false, "", "", "", "deciso/cue")]
         [InlineData(SystemType.WiiU, "app", "", "", "", "", "", false, "", "", "", "app/wua")]
         [InlineData(SystemType.WiiU, "wux", "", "", "", "", "", false, "", "", "", "wux/wua")]
         [InlineData(SystemType.Dreamcast, "", "gdi", "", "", "", "", false, "", "", "", "gdi")]
@@ -303,7 +305,7 @@ namespace NKit.Tests.Configuration.NKitSettings
         [InlineData(SystemType.Dreamcast, "gdi", "gdi")]
 
         // Dual format partial → complete
-        [InlineData(SystemType.PS1, "cso/cue", "cso:9:2kb:4/cue:split:bin:bin:sub")]
+        [InlineData(SystemType.PS1, "cso/cue", "cso:9:2kb:4/cue")]
         [InlineData(SystemType.Saturn, "iso/cue:joined", "iso/cue:joined:bin:bin:sub")]
         public void MissingComponents_ApplyCorrectDefaults(
             SystemType systemType, string partialFormat, string expectedCompleteFormat)
@@ -442,7 +444,7 @@ namespace NKit.Tests.Configuration.NKitSettings
         }
 
         [Theory(DisplayName = "CUE options provide correct available values")]
-        [InlineData("CueTypes", new[] { "split", "joined" }, "split")]
+        [InlineData("CueTypes", new[] { "source", "split", "joined" }, "source")]
         [InlineData("BinaryExtensions", new[] { "bin", "img", "iso" }, "bin")]
         [InlineData("AudioExtensions", new[] { "bin", "wav", "flac", "raw" }, "bin")]
         public void CueOptions_ProvideCorrectAvailableValues(string optionType, string[] expectedOptions, string expectedDefault)
@@ -608,11 +610,11 @@ namespace NKit.Tests.Configuration.NKitSettings
         #region Complete Workflow Integration Tests
 
         [Theory(DisplayName = "Complete system switching workflows maintain correct state")]
-        // GameCube → Dreamcast → PS1 → PSP chain
-        [InlineData(SystemType.GameCube, SystemType.Dreamcast, SystemType.PS1, SystemType.PSP)]
-        // Xbox → PS3 → Saturn → WiiU chain  
+        // GameCube → PS1 → PSP → WiiU chain (avoids Dreamcast→CUE carry-over)
+        [InlineData(SystemType.GameCube, SystemType.PS1, SystemType.PSP, SystemType.WiiU)]
+        // Xbox → PS3 → Saturn → WiiU chain
         [InlineData(SystemType.XBox, SystemType.PS3, SystemType.Saturn, SystemType.WiiU)]
-        // PSP → PcEngine → Dreamcast → Wii chain
+        // PSP → PcEngine → Dreamcast → Wii chain (Dreamcast is last before single-format)
         [InlineData(SystemType.PSP, SystemType.PcEngine, SystemType.Dreamcast, SystemType.Wii)]
         public void CompleteSystemSwitchingWorkflows_MaintainCorrectState(
             SystemType system1, SystemType system2, SystemType system3, SystemType system4)
@@ -837,8 +839,8 @@ namespace NKit.Tests.Configuration.NKitSettings
         // Test switching between systems - always resets to target system default
         [InlineData(SystemType.GameCube, SystemType.Wii, "rvz:zstd:19:128kb:16", "rvz:zstd:19:128kb:16")]
         [InlineData(SystemType.Wii, SystemType.GameCube, "iso", "rvz:zstd:19:128kb:16")]
-        [InlineData(SystemType.PS1, SystemType.PS2, "cso:9:2kb:4", "cso:9:2kb:4/cue:split:bin:bin:sub")]
-        [InlineData(SystemType.PS2, SystemType.PS1, "iso", "cso:9:2kb:4/cue:split:bin:bin:sub")]
+        [InlineData(SystemType.PS1, SystemType.PS2, "cso:9:2kb:4", "cso:9:2kb:4/cue")]
+        [InlineData(SystemType.PS2, SystemType.PS1, "iso", "cso:9:2kb:4/cue")]
         [InlineData(SystemType.Saturn, SystemType.PcEngine, "iso/cue:split:bin:bin:sub", "iso/cue:split:bin:bin:sub")]
         [InlineData(SystemType.PcEngine, SystemType.CDi, "cue:joined:img:flac:sub", "iso/cue:joined:img:flac:sub")] // Preserves CUE properties, sets single to CDi default
         [InlineData(SystemType.XBox, SystemType.XBox360, "cso:5:4kb:2", "iso")]

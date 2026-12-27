@@ -20,7 +20,7 @@ namespace NKit.Tests.Configuration.NKitSettings
         [Theory(DisplayName = "System switching applies correct defaults")]
         [InlineData(SystemType.GameCube, SystemType.PSP)]
         [InlineData(SystemType.PSP, SystemType.Dreamcast)]
-        [InlineData(SystemType.Dreamcast, SystemType.PS1)]
+        [InlineData(SystemType.Dreamcast, SystemType.PSP)]
         [InlineData(SystemType.PS1, SystemType.GameCube)]
         [InlineData(SystemType.XBox, SystemType.PS3)]
         [InlineData(SystemType.PS3, SystemType.WiiU)]
@@ -55,12 +55,12 @@ namespace NKit.Tests.Configuration.NKitSettings
         [InlineData(SystemType.Dreamcast, "cue:split:bin:bin:sub", SystemType.PSP, "cso:9:2kb:4")]
 
         // Dual format system to single format system
-        [InlineData(SystemType.PS1, "cso:9:2kb:4/cue:split:bin:bin:sub", SystemType.GameCube, "rvz:zstd:19:128kb:16")]
-        [InlineData(SystemType.PS3, "deciso/cue:split:bin:bin:sub", SystemType.PSP, "cso:9:2kb:4")]
+        [InlineData(SystemType.PS1, "cso:9:2kb:4/cue", SystemType.GameCube, "rvz:zstd:19:128kb:16")]
+        [InlineData(SystemType.PS3, "deciso/cue", SystemType.PSP, "cso:9:2kb:4")]
 
         // Single format system to dual format system
-        [InlineData(SystemType.GameCube, "rvz:zstd:19:128kb:16", SystemType.PS1, "cso:9:2kb:4/cue:split:bin:bin:sub")]
-        [InlineData(SystemType.PSP, "cso:9:2kb:4", SystemType.PS3, "deciso/cue:split:bin:bin:sub")]
+        [InlineData(SystemType.GameCube, "rvz:zstd:19:128kb:16", SystemType.PS1, "cso:9:2kb:4/cue")]
+        [InlineData(SystemType.PSP, "cso:9:2kb:4", SystemType.PS3, "deciso/cue")]
         public void SystemSwitching_HandlesFormatCompatibility(
             SystemType fromSystem, string fromFormat, SystemType toSystem, string expectedToFormat)
         {
@@ -156,8 +156,8 @@ namespace NKit.Tests.Configuration.NKitSettings
         #region Multi-System Chain Tests
 
         [Theory(DisplayName = "Multi-system switching maintains correct defaults")]
-        [InlineData(SystemType.GameCube, SystemType.PSP, SystemType.Dreamcast, SystemType.PS1)]
-        [InlineData(SystemType.Dreamcast, SystemType.PS3, SystemType.WiiU, SystemType.XBox)]
+        [InlineData(SystemType.GameCube, SystemType.PSP, SystemType.WiiU, SystemType.Dreamcast)]
+        [InlineData(SystemType.PS1, SystemType.PS3, SystemType.WiiU, SystemType.XBox)]
         public void MultiSystemSwitching_MaintainsCorrectDefaults(
             SystemType s1, SystemType s2, SystemType s3, SystemType s4)
         {

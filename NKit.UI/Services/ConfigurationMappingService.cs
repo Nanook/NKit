@@ -206,6 +206,7 @@ namespace NKit.Ui.Services
                     settings.ConvertCueType = cue.CueType;
                     settings.ConvertBinary = cue.BinaryExtension;
                     settings.ConvertAudio = cue.AudioExtension;
+                    settings.ConvertSectorSize = cue.SectorSize ?? "";
                 }
             }
             catch (Exception)
@@ -234,6 +235,7 @@ namespace NKit.Ui.Services
             settings.ConvertCueType = string.Empty;
             settings.ConvertBinary = string.Empty;
             settings.ConvertAudio = string.Empty;
+            settings.ConvertSectorSize = string.Empty;
         }
 
         private static string generateSingleFormat(NKitSettings settings)
@@ -307,7 +309,8 @@ namespace NKit.Ui.Services
                     settings.ConvertCueType,
                     settings.ConvertBinary,
                     settings.ConvertAudio,
-                    ConfigSettingsDefaults.GetDefaultSubExtension());
+                    ConfigSettingsDefaults.GetDefaultSubExtension(),
+                    settings.ConvertSectorSize);
             }
 
             // WiiU indexed formats (app, wua, loadiine) are parameter-free - pass through as-is.

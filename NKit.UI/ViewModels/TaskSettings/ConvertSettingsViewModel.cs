@@ -1,4 +1,4 @@
-using Nanook.NKit;
+﻿using Nanook.NKit;
 using Nanook.NKit.Configuration;
 using NKit.Ui.Models;
 using NKit.Ui.Services;
@@ -31,6 +31,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
         public ObservableCollection<string> AvailableCueTypes { get; } = new();
         public ObservableCollection<string> AvailableBinaryExtensions { get; } = new();
         public ObservableCollection<string> AvailableAudioExtensions { get; } = new();
+        public ObservableCollection<string> AvailableSectorSizes { get; } = new();
 
         public ConvertSettingsViewModel() : base(Locator.Current.GetService<NKitSettings>())
         {
@@ -58,6 +59,10 @@ namespace NKit.Ui.ViewModels.TaskSettings
 
             foreach (string ext in ConfigSettingsRanges.GetAudioExtensions())
                 AvailableAudioExtensions.Add(ext);
+
+            foreach (string sz in ConfigSettingsRanges.GetCueSectorSizes())
+                AvailableSectorSizes.Add(sz);
+            AvailableSectorSizes.Insert(0, "(source)");
         }
 
         private void OnSystemChanged(object sender, SystemOrTaskChangedEventArgs e)
@@ -100,6 +105,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
                         this.RaisePropertyChanged(nameof(SelectedBlockSize));
                         this.RaisePropertyChanged(nameof(SelectedParallelism));
                         this.RaisePropertyChanged(nameof(IsLosslessSelected));
+                        this.RaisePropertyChanged(nameof(SelectedSectorSize));
                     });
                     break;
 
@@ -121,6 +127,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
                         this.RaisePropertyChanged(nameof(SelectedCueType));
                         this.RaisePropertyChanged(nameof(SelectedBinaryExtension));
                         this.RaisePropertyChanged(nameof(SelectedAudioExtension));
+                        this.RaisePropertyChanged(nameof(SelectedSectorSize));
                     });
                     break;
 
@@ -133,6 +140,11 @@ namespace NKit.Ui.ViewModels.TaskSettings
                         this.RaisePropertyChanged(nameof(SelectedChdCodec));
                         this.RaisePropertyChanged(nameof(SelectedLevel));
                     });
+                    break;
+
+                case nameof(Settings.ConvertCueType):
+                    // Audio extension visibility depends on CUE type (hidden for joined)
+                    this.RaisePropertyChanged(nameof(IsAudioExtensionVisible));
                     break;
             }
         }
@@ -241,6 +253,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
             this.RaisePropertyChanged(nameof(IsIndexedParallelismVisible));
             this.RaisePropertyChanged(nameof(IsChdCodecVisible));
             this.RaisePropertyChanged(nameof(IsIndexedChdCodecVisible));
+            this.RaisePropertyChanged(nameof(IsSectorSizeVisible));
         }
 
         private void NotifyDynamicCollectionProperties()
@@ -274,6 +287,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
             this.RaisePropertyChanged(nameof(SelectedCueType));
             this.RaisePropertyChanged(nameof(SelectedBinaryExtension));
             this.RaisePropertyChanged(nameof(SelectedAudioExtension));
+            this.RaisePropertyChanged(nameof(SelectedSectorSize));
 
             // Notify verify properties
             this.RaisePropertyChanged(nameof(IsDynamicVerifySelected));
@@ -374,7 +388,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
             get
             {
                 string codec = Settings.ConvertEncoding;
-                // Validate — if ConvertEncoding holds a non-codec value (e.g. an RVZ encoding
+                // Validate  -  if ConvertEncoding holds a non-codec value (e.g. an RVZ encoding
                 // name from a previous format), fall back to the default.
                 if (string.IsNullOrEmpty(codec) || !AvailableChdCodecs.Contains(codec))
                     return ConfigSettingsConstants.ChdDefaultCodecs;
@@ -471,6 +485,22 @@ namespace NKit.Ui.ViewModels.TaskSettings
             }
         }
 
+        public string SelectedSectorSize
+        {
+            get
+            {
+                if (_isSystemChanging)
+                    return null;
+                string stored = Settings.ConvertSectorSize;
+                return string.IsNullOrEmpty(stored) ? "(source)" : stored;
+            }
+            set
+            {
+                if (_isSystemChanging) return;
+                Settings.ConvertSectorSize = (value == "(source)" || value == null) ? "" : value;
+            }
+        }
+
         public bool IsLosslessSelected
         {
             get => Settings.ConvertLossless;
@@ -488,7 +518,7 @@ namespace NKit.Ui.ViewModels.TaskSettings
         public bool IsDualFormatVisible => IsSingleFormatVisible && IsIndexedFormatVisible;
 
         public bool IsEncodingVisible => ConfigSettingsDefaults.IsEncodingTypeSupported(Settings.System, Settings.ConvertSingleFormat);
-        // CHD levels are format-driven, not encoding-driven — always visible for CHD
+        // CHD levels are format-driven, not encoding-driven  -  always visible for CHD
         // regardless of ConvertEncoding state (which may still be "none" from a
         // previous format when ApplyDefaultsForFormat hasn't fired yet).
         public bool IsLevelVisible => Settings.ConvertSingleFormat?.ToLowerInvariant() == ConfigSettingsConstants.FormatChd
@@ -510,7 +540,10 @@ namespace NKit.Ui.ViewModels.TaskSettings
 
         public bool IsCueTypeVisible => ConfigSettingsDefaults.IsCueTypesSupported(Settings.ConvertIndexedFormat);
         public bool IsBinaryExtensionVisible => ConfigSettingsDefaults.IsBinaryExtensionsSupported(Settings.ConvertIndexedFormat);
-        public bool IsAudioExtensionVisible => ConfigSettingsDefaults.IsAudioExtensionsSupported(Settings.ConvertIndexedFormat);
+        public bool IsAudioExtensionVisible => ConfigSettingsDefaults.IsAudioExtensionsSupported(Settings.ConvertIndexedFormat)
+                                            && !string.Equals(Settings.ConvertCueType, ConfigSettingsConstants.CueTypeJoined, StringComparison.OrdinalIgnoreCase);
+        public bool IsSectorSizeVisible => ConfigSettingsDefaults.IsCueTypesSupported(Settings.ConvertIndexedFormat)
+                                        || ConfigSettingsDefaults.IsCueTypesSupported(Settings.ConvertSingleFormat);
 
         // ==================== ADDITIONAL SETTINGS ====================
 

@@ -145,7 +145,8 @@ namespace Nanook.NKit.Vfs
             ("wua",                 "WiiU - lossy ZArchive (.wua)"),
             ("deciso",              "PS3 decrypted ISO"),
             ("cso:9:16k:4/cue:split","PS2 - iso + cue"),
-            ("cue",                 "redump cue/bin (PS1/Saturn/...)"),
+            ("cue",                 "source-faithful CUE/BIN (PS1/Saturn/...)"),
+            ("cue:split:bin:bin::2352", "explicit Redump-standard CUE/BIN"),
         };
 
         private void buildVerify(List<string> a)

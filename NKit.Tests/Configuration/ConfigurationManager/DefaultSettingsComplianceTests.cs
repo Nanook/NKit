@@ -206,6 +206,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
 
             // Verify individual components
             string[] validCueTypes = new[] {
+               ConfigSettingsConstants.CueTypeSource,
                ConfigSettingsConstants.CueTypeSplit,
                ConfigSettingsConstants.CueTypeJoined
             };

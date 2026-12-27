@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -261,10 +261,10 @@ namespace Nanook.NKit.Configuration
             string[] parts = formatString.Split(':');
             List<string> warnings = new List<string>();
 
-            // Parse with provider defaults as fallback
+            // When type is absent or empty → source-faithful mode
             string cueType = parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1])
                 ? parts[1]
-                : ConfigSettingsDefaults.GetDefaultCueType();
+                : ConfigSettingsConstants.CueTypeSource;
 
             string binaryExtension = parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2])
                 ? parts[2]
@@ -278,15 +278,16 @@ namespace Nanook.NKit.Configuration
                 ? parts[4]
                 : ConfigSettingsConstants.DefaultCueSubType;
 
-            string dataSize = parts.Length >= 6 && !string.IsNullOrWhiteSpace(parts[5])
-                ? parts[5]
-                : "";
+            // parts[5] = sectorSize: accept "2352" or "2048" only; empty/absent = source
+            string sectorSizeRaw = parts.Length >= 6 && !string.IsNullOrWhiteSpace(parts[5]) ? parts[5].Trim() : "";
+            string sectorSize = "";
+            if (sectorSizeRaw == ConfigSettingsConstants.CueSectorSizeRaw
+                || sectorSizeRaw == ConfigSettingsConstants.CueSectorSizeCooked)
+                sectorSize = sectorSizeRaw;
 
-            // CRITICAL FIX: Special handling for Dreamcast should only apply defaults when parameters are NOT explicitly provided
-            // This preserves parsed values like "joined" cueType or "img" binary extension
+            // Special handling for Dreamcast: preserve explicit values, override absent ones
             if (systemType == SystemType.Dreamcast)
             {
-                // Only override with Dreamcast defaults if the values were not explicitly provided in the format string
                 if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]))
                     cueType = ConfigSettingsConstants.CueTypeSplit;
 
@@ -296,9 +297,9 @@ namespace Nanook.NKit.Configuration
                 if (parts.Length < 4 || string.IsNullOrWhiteSpace(parts[3]))
                     audioExtension = ConfigSettingsConstants.BinaryExtensionBin;
 
-                // Always override these for Dreamcast regardless of input
+                // Always clear these for Dreamcast regardless of input
                 subType = "";
-                dataSize = "";
+                sectorSize = "";
             }
 
             warnings.AddRange(ConfigSettingsFormatValidator.GetConfigurationWarnings(systemType, parts[0], null, null));
@@ -310,12 +311,34 @@ namespace Nanook.NKit.Configuration
                 BinaryExtension = binaryExtension,
                 AudioExtension = audioExtension,
                 SubType = subType,
-                DataSize = dataSize,
+                SectorSize = sectorSize,
                 Warnings = warnings
             };
         }
 
         // ======= End CUE Format Parsing =======
+
+        // ======= BinMerge Format Parsing =======
+
+        /// <summary>
+        /// Parses BinMerge format string into a <see cref="CueFormatConfiguration"/>.
+        /// BinMerge is a user-friendly alias for CUE joined/split output:
+        ///   "binmerge"        → single merged CUE+BIN  (cue:joined)
+        ///   "binmerge:split"  → per-track BIN files    (cue:split)
+        /// Output is always standard .cue + .bin  -  identical to the corresponding cue format,
+        /// but with a name that matches the well-known binmerge tool's terminology.
+        /// </summary>
+        public static CueFormatConfiguration ParseBinMergeFormat(string formatString, SystemType systemType)
+        {
+            string[] parts = formatString.Split(':');
+            bool split = parts.Length >= 2
+                      && string.Equals(parts[1].Trim(), ConfigSettingsConstants.CueTypeSplit, StringComparison.OrdinalIgnoreCase);
+            string cueType = split ? ConfigSettingsConstants.CueTypeSplit : ConfigSettingsConstants.CueTypeJoined;
+            // Delegate to CUE parser so all CUE-side defaults (bin extension, sub type, etc.) apply
+            return ParseCueFormat($"{ConfigSettingsConstants.FormatCue}:{cueType}", systemType);
+        }
+
+        // ======= End BinMerge Format Parsing =======
 
         // ======= Extract Configuration Parsing =======
 
@@ -457,6 +480,7 @@ namespace Nanook.NKit.Configuration
             {
                 ConfigSettingsConstants.FormatRvz => ParseRvzFormat(formatString, systemType),
                 ConfigSettingsConstants.FormatCue or ConfigSettingsConstants.FormatToc => ParseCueFormat(formatString, systemType),
+                ConfigSettingsConstants.FormatBinMerge => ParseBinMergeFormat(formatString, systemType),
                 ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso => ParseCsoFormat(formatString, systemType),
                 ConfigSettingsConstants.FormatWbfs => ParseWbfsFormat(formatString),
                 ConfigSettingsConstants.FormatCiso => ParseCisoFormat(formatString),
@@ -481,7 +505,7 @@ namespace Nanook.NKit.Configuration
         /// Parses a CHD format string.
         /// Syntax: chd[:codecs[:level[:hunksize[:parallelism]]]]
         /// Codecs: comma-separated chdman FourCC names (lzma, zlib, zstd, huff, flac, none), up to 4.
-        /// Level: 0–9 (NKit scale). Hunk size: NKit block-size notation (4kb, 8kb, ...).
+        /// Level: 0-9 (NKit scale). Hunk size: NKit block-size notation (4kb, 8kb, ...).
         /// Examples: "chd", "chd:lzma,zlib", "chd:lzma,zlib:9:4kb:8"
         /// </summary>
         private static ChdFormatConfiguration parseChdFormat(string formatString)
@@ -495,7 +519,7 @@ namespace Nanook.NKit.Configuration
             int      parallelism = ConfigSettingsConstants.ChdDefaultParallelism;
             List<string> warnings = new List<string>();
 
-            // parts[1] — codecs (comma-separated)
+            // parts[1]  -  codecs (comma-separated)
             if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
             {
                 string[] codecNames = parts[1].ToLowerInvariant().Split(',');
@@ -527,14 +551,14 @@ namespace Nanook.NKit.Configuration
                 }
             }
 
-            // parts[2] — level 0–9
+            // parts[2]  -  level 0-9
             if (parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]))
             {
                 if (!int.TryParse(parts[2], out level) || level < ConfigSettingsConstants.ChdMinLevel || level > ConfigSettingsConstants.ChdMaxLevel)
-                    throw new ArgumentException($"Invalid CHD compression level '{parts[2]}'. Must be {ConfigSettingsConstants.ChdMinLevel}–{ConfigSettingsConstants.ChdMaxLevel}.");
+                    throw new ArgumentException($"Invalid CHD compression level '{parts[2]}'. Must be {ConfigSettingsConstants.ChdMinLevel}-{ConfigSettingsConstants.ChdMaxLevel}.");
             }
 
-            // parts[3] — block size (NKit block-size notation)
+            // parts[3]  -  block size (NKit block-size notation)
             if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3]))
             {
                 blockBytes = ParseBlockSizeToBytes(parts[3], SystemType.Default);
@@ -544,11 +568,11 @@ namespace Nanook.NKit.Configuration
                     throw new ArgumentException($"CHD block size must be a multiple of 512 bytes, got '{parts[3]}'.");
             }
 
-            // parts[4] — parallelism
+            // parts[4]  -  parallelism
             if (parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]))
             {
                 if (!int.TryParse(parts[4], out parallelism) || parallelism < 1 || parallelism > ConfigSettingsConstants.ChdMaxParallelism)
-                    throw new ArgumentException($"Invalid CHD parallelism '{parts[4]}'. Must be 1–{ConfigSettingsConstants.ChdMaxParallelism}.");
+                    throw new ArgumentException($"Invalid CHD parallelism '{parts[4]}'. Must be 1-{ConfigSettingsConstants.ChdMaxParallelism}.");
             }
 
             return new ChdFormatConfiguration

@@ -526,7 +526,12 @@ namespace Nanook.NKit.App.Cli
                     List<string> auds = new List<string>(ConfigSettingsRanges.GetAudioExtensions());
                     audio = _p.Select("Audio extension", auds, ConfigSettingsDefaults.GetDefaultAudioExtension());
                 }
-                return ConfigSettingsFormatGenerator.GenerateCueFormatString(cueType, binary, audio);
+                string sectorSize = null;
+                List<string> sizes = new List<string> { "(source)", ConfigSettingsConstants.CueSectorSizeRaw, ConfigSettingsConstants.CueSectorSizeCooked };
+                string pickedSize = _p.Select("Sector size", sizes, "(source)");
+                if (pickedSize != "(source)")
+                    sectorSize = pickedSize;
+                return ConfigSettingsFormatGenerator.GenerateCueFormatString(cueType, binary, audio, null, sectorSize);
             }
             // gdi (and any future parameterless indexed format) → just the name.
             return format;

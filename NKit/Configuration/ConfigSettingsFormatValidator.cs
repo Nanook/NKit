@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -163,12 +163,12 @@ namespace Nanook.NKit.Configuration
 
             string[] parts = formatString.Split(':');
 
-            string cueType = parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1]) ? parts[1] : ConfigSettingsConstants.CueTypeSplit;
+            string cueType = parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1]) ? parts[1] : ConfigSettingsConstants.CueTypeSource;
             string binary = parts.Length > 2 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2] : ConfigSettingsConstants.BinaryExtensionBin;
             string audio = parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) ? parts[3] : ConfigSettingsConstants.AudioExtensionBin;
 
-            if (!Regex.IsMatch(cueType, $@"^({ConfigSettingsConstants.CueTypeSplit}|{ConfigSettingsConstants.CueTypeJoined})$", RegexOptions.IgnoreCase))
-                return ValidationResult.Error($"CUE type must be {ConfigSettingsConstants.CueTypeSplit}|{ConfigSettingsConstants.CueTypeJoined}");
+            if (!Regex.IsMatch(cueType, $@"^({ConfigSettingsConstants.CueTypeSource}|{ConfigSettingsConstants.CueTypeSplit}|{ConfigSettingsConstants.CueTypeJoined})$", RegexOptions.IgnoreCase))
+                return ValidationResult.Error($"CUE type must be {ConfigSettingsConstants.CueTypeSource}|{ConfigSettingsConstants.CueTypeSplit}|{ConfigSettingsConstants.CueTypeJoined}");
 
             if (!Regex.IsMatch(binary, $@"^({ConfigSettingsConstants.BinaryExtensionBin}|{ConfigSettingsConstants.BinaryExtensionImg}|{ConfigSettingsConstants.BinaryExtensionIso})$", RegexOptions.IgnoreCase))
                 return ValidationResult.Error($"Binary type must be {ConfigSettingsConstants.BinaryExtensionBin}|{ConfigSettingsConstants.BinaryExtensionImg}|{ConfigSettingsConstants.BinaryExtensionIso}");
@@ -176,10 +176,42 @@ namespace Nanook.NKit.Configuration
             if (!Regex.IsMatch(audio, $@"^({ConfigSettingsConstants.AudioExtensionBin}|{ConfigSettingsConstants.AudioExtensionWav}|{ConfigSettingsConstants.AudioExtensionFlac})$", RegexOptions.IgnoreCase))
                 return ValidationResult.Error($"Audio type must be {ConfigSettingsConstants.AudioExtensionBin}|{ConfigSettingsConstants.AudioExtensionWav}|{ConfigSettingsConstants.AudioExtensionFlac}");
 
+            // Validate sector size (parts[5]) if present and non-empty
+            if (parts.Length > 5 && !string.IsNullOrWhiteSpace(parts[5]))
+            {
+                string sectorSize = parts[5].Trim();
+                if (sectorSize != ConfigSettingsConstants.CueSectorSizeRaw && sectorSize != ConfigSettingsConstants.CueSectorSizeCooked)
+                    return ValidationResult.Error($"Sector size must be {ConfigSettingsConstants.CueSectorSizeRaw} (raw) or {ConfigSettingsConstants.CueSectorSizeCooked} (cooked)");
+            }
+
             return ValidationResult.Success();
         }
 
         // ======= End CUE Validation =======
+
+        // ======= BinMerge Validation =======
+
+        /// <summary>
+        /// Validates BinMerge format string.
+        /// Valid forms: "binmerge" (merge to single BIN) or "binmerge:split" (split to per-track BINs).
+        /// </summary>
+        public static ValidationResult ValidateBinMergeFormat(string formatString)
+        {
+            if (string.IsNullOrWhiteSpace(formatString))
+                return ValidationResult.Error("Format string cannot be empty");
+
+            string[] parts = formatString.Split(':');
+            if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+            {
+                if (!string.Equals(parts[1].Trim(), ConfigSettingsConstants.CueTypeSplit, StringComparison.OrdinalIgnoreCase))
+                    return ValidationResult.Error($"BinMerge type must be omitted (merge) or '{ConfigSettingsConstants.CueTypeSplit}' (split)");
+            }
+
+            return ValidationResult.Success();
+        }
+
+        // ======= End BinMerge Validation =======
+
         // ======= CISO/WBFS Validation =======
 
         /// <summary>
@@ -264,7 +296,7 @@ namespace Nanook.NKit.Configuration
 
             string[] parts = formatString.Split(':');
 
-            // parts[1] — codecs
+            // parts[1]  -  codecs
             if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
             {
                 string[] codecNames = parts[1].ToLowerInvariant().Split(',');
@@ -283,18 +315,18 @@ namespace Nanook.NKit.Configuration
                 }
             }
 
-            // parts[2] — level 0–9
+            // parts[2]  -  level 0-9
             if (parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]))
             {
                 if (!int.TryParse(parts[2], out int level)
                     || level < ConfigSettingsConstants.ChdMinLevel
                     || level > ConfigSettingsConstants.ChdMaxLevel)
                 {
-                    return ValidationResult.Error($"Invalid CHD level '{parts[2]}'. Must be {ConfigSettingsConstants.ChdMinLevel}–{ConfigSettingsConstants.ChdMaxLevel}.");
+                    return ValidationResult.Error($"Invalid CHD level '{parts[2]}'. Must be {ConfigSettingsConstants.ChdMinLevel}-{ConfigSettingsConstants.ChdMaxLevel}.");
                 }
             }
 
-            // parts[3] — hunk size
+            // parts[3]  -  hunk size
             if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3]))
             {
                 IReadOnlyList<string> validSizes = ConfigSettingsRanges.GetChdBlockSizes();
@@ -307,14 +339,14 @@ namespace Nanook.NKit.Configuration
                     return ValidationResult.Error($"Invalid CHD block size '{parts[3]}'. Valid: {string.Join(", ", validSizes)}.");
             }
 
-            // parts[4] — parallelism
+            // parts[4]  -  parallelism
             if (parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]))
             {
                 if (!int.TryParse(parts[4], out int parallelism)
                     || parallelism < 1
                     || parallelism > ConfigSettingsConstants.ChdMaxParallelism)
                 {
-                    return ValidationResult.Error($"Invalid CHD parallelism '{parts[4]}'. Must be 1–{ConfigSettingsConstants.ChdMaxParallelism}.");
+                    return ValidationResult.Error($"Invalid CHD parallelism '{parts[4]}'. Must be 1-{ConfigSettingsConstants.ChdMaxParallelism}.");
                 }
             }
 
@@ -370,6 +402,7 @@ namespace Nanook.NKit.Configuration
             {
                 ConfigSettingsConstants.FormatRvz => ValidateRvzFormat(formatString),
                 ConfigSettingsConstants.FormatCue => ValidateCueFormat(formatString),
+                ConfigSettingsConstants.FormatBinMerge => ValidateBinMergeFormat(formatString),
                 ConfigSettingsConstants.FormatCso or ConfigSettingsConstants.FormatCso2 or ConfigSettingsConstants.FormatZso => ValidateCsoFormat(formatString, format),
                 ConfigSettingsConstants.FormatWbfs => ValidateWbfsFormat(formatString),
                 ConfigSettingsConstants.FormatCiso => ValidateCisoFormat(formatString),

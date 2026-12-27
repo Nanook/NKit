@@ -1,4 +1,4 @@
-using Nanook.NKit;
+﻿using Nanook.NKit;
 using Nanook.NKit.Configuration;
 using NKit.Ui.Helpers;
 using NKit.Ui.Services;
@@ -71,6 +71,7 @@ public class NKitSettings : ReactiveObject
     private string _convertCueType;
     private string _convertBinary;
     private string _convertAudio;
+    private string _convertSectorSize;
 
     // Available options for UI binding
     private List<string> _availableLevels = new();
@@ -832,6 +833,12 @@ public class NKitSettings : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _convertAudio, value);
     }
 
+    public string ConvertSectorSize
+    {
+        get => _convertSectorSize;
+        set => this.RaiseAndSetIfChanged(ref _convertSectorSize, value);
+    }
+
     /// <summary>
     /// Gets or sets the complete format string for conversion tasks.
     /// Generated on-demand from individual format components or parsed into components when set.
@@ -1207,7 +1214,7 @@ public class NKitSettings : ReactiveObject
             {
                 // Save format name backing fields before calling MapFromConvertFormat.
                 // ApplyDefaultsForFormat must only populate sub-option defaults
-                // (level, block size, parallelism, encoding, etc.) — it must never
+                // (level, block size, parallelism, encoding, etc.)  -  it must never
                 // overwrite the format names the user has explicitly selected.
                 // We also suppress events to prevent re-entrant UpdateAvailableOptions /
                 // ApplyDefaultsForFormat calls triggered by the setters inside
@@ -1340,8 +1347,8 @@ public class NKitSettings : ReactiveObject
             return;
         }
 
-        // CHD uses a unified 0–9 level scale across all codecs. Switching codec must not
-        // reset the compression level — the user's choice should persist.
+        // CHD uses a unified 0-9 level scale across all codecs. Switching codec must not
+        // reset the compression level  -  the user's choice should persist.
         if (ConvertSingleFormat.ToLowerInvariant() == ConfigSettingsConstants.FormatChd)
             return;
 

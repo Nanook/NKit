@@ -147,6 +147,17 @@
                             </ComboBox>
                         </StackPanel>
 
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsSectorSizeVisible}">
+                            <Label Content="Sector Size:" Width="100" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AvailableSectorSizes}" SelectedItem="{Binding SelectedSectorSize}" Width="140" Height="30" Classes="Dense">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
                         <!-- CHD sub-options when indexed format is CHD (CUE/CCD→CHD path).
                              Shares Level/Block Size/Parallelism with the single format section;
                              the generated config uses the same params for both CHD outputs. -->

@@ -100,16 +100,43 @@ namespace Nanook.NKit.Configuration
         // ======= CUE Format Generation =======
 
         /// <summary>
-        /// Generates a properly formatted CUE configuration string with defaults
+        /// Generates a properly formatted CUE configuration string with defaults.
+        /// When cueType is null or "source" and all other params are null/empty/defaults, returns bare "cue".
         /// </summary>
-        public static string GenerateCueFormatString(string cueType = null, string binary = null, string audio = null, string sub = null)
+        public static string GenerateCueFormatString(string cueType = null, string binary = null, string audio = null, string sub = null, string sectorSize = null)
         {
-            cueType ??= ConfigSettingsDefaults.GetDefaultCueType();
-            binary ??= ConfigSettingsDefaults.GetDefaultBinaryExtension();
-            audio ??= ConfigSettingsDefaults.GetDefaultAudioExtension();
-            sub ??= ConfigSettingsDefaults.GetDefaultSubExtension();
+            // null cueType → source-faithful
+            if (string.IsNullOrEmpty(cueType))
+                cueType = ConfigSettingsConstants.CueTypeSource;
 
-            // Generate 5 parts: cue:type:binary:audio:sub
+            // Determine whether each param is at its default value (or empty)
+            bool isDefaultBinary = string.IsNullOrEmpty(binary)
+                || binary == ConfigSettingsDefaults.GetDefaultBinaryExtension();
+            bool isDefaultAudio = string.IsNullOrEmpty(audio)
+                || audio == ConfigSettingsDefaults.GetDefaultAudioExtension();
+            bool isDefaultSub = string.IsNullOrEmpty(sub)
+                || sub == ConfigSettingsDefaults.GetDefaultSubExtension();
+            bool isEmptySectorSize = string.IsNullOrEmpty(sectorSize);
+
+            // Source-faithful with all defaults → bare "cue"
+            if (cueType == ConfigSettingsConstants.CueTypeSource
+                && isDefaultBinary
+                && isDefaultAudio
+                && isDefaultSub
+                && isEmptySectorSize)
+                return ConfigSettingsConstants.FormatCue;
+
+            // Build full explicit string with defaults filled in
+            if (string.IsNullOrEmpty(binary))
+                binary = ConfigSettingsDefaults.GetDefaultBinaryExtension();
+            if (string.IsNullOrEmpty(audio))
+                audio = ConfigSettingsDefaults.GetDefaultAudioExtension();
+            if (string.IsNullOrEmpty(sub))
+                sub = ConfigSettingsDefaults.GetDefaultSubExtension();
+
+            if (!string.IsNullOrEmpty(sectorSize))
+                return $"{ConfigSettingsConstants.FormatCue}:{cueType}:{binary}:{audio}:{sub}:{sectorSize}";
+
             return $"{ConfigSettingsConstants.FormatCue}:{cueType}:{binary}:{audio}:{sub}";
         }
 

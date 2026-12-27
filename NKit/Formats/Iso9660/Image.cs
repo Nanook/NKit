@@ -1,4 +1,4 @@
-using Nanook.NKit.Chd;
+﻿using Nanook.NKit.Chd;
 using Nanook.NKit.Container;
 using System;
 using System.Collections.Generic;
@@ -131,6 +131,9 @@ namespace Nanook.NKit.Iso.Iso9660
             _header = new ImageHeader(header, _area);
             _info.MediaType = _chdMetaData?.MediaType ?? MediaType.Unknown;
             _info.Tracks = _chdMetaData?.Tracks?.ToArray() ?? input.Tracks ?? _context.SourceFile.IndexFile?.Items; //always null when not chd/ccd/cdi
+            // Propagate the NKIT sidecar index file (CUE/GDI) so expand steps can restore it verbatim.
+            _info.StoredIndexFileData = input.StoredIndexData;
+            _info.StoredIndexFileName = input.StoredIndexFileName;
             _context.Header = _header;
             _context.ImageInfo = _info;
 
@@ -149,7 +152,7 @@ namespace Nanook.NKit.Iso.Iso9660
             if (trk != null)
             {
                 // Prefer the seekable (CHD) path: even when IndexFile is populated from embedded
-                // NKit metadata the ImageFiles array only contains the CHD — not individual BINs —
+                // NKit metadata the ImageFiles array only contains the CHD  -  not individual BINs  - 
                 // so using ImageFiles[trackIndex-1] would be out of bounds for track 2+.
                 if (reader.Seekable)
                 {
@@ -421,7 +424,7 @@ namespace Nanook.NKit.Iso.Iso9660
                             // where the SectionProcessor would otherwise use startLba=0 and mark
                             // sectors Creatable:false unnecessarily.  For normal tracked areas
                             // (CHD, real CUE entries) the value is null by default, which the
-                            // SectionProcessor treats as 0 — the same result — without changing
+                            // SectionProcessor treats as 0  -  the same result  -  without changing
                             // the existing scan YAML output.
                             if (_area.Properties != null && _tracklessAreaInsert && _currTrack.PhysicalOffset != 0)
                                 _area.Properties["PhysicalOffset"] = (ulong)_currTrack.PhysicalOffset;

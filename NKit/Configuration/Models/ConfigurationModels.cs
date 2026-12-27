@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 
 namespace Nanook.NKit.Configuration
@@ -180,7 +180,7 @@ namespace Nanook.NKit.Configuration
         public string BinaryExtension { get; set; }
         public string AudioExtension { get; set; }
         public string SubType { get; set; }
-        public string DataSize { get; set; }
+        public string SectorSize { get; set; }
         public List<string> Warnings { get; set; } = new List<string>();
     }
 
@@ -222,7 +222,7 @@ namespace Nanook.NKit.Configuration
         public string FormatType => ConfigSettingsConstants.FormatChd;
         /// <summary>Comma-separated codec names. Default "zstd".</summary>
         public string[] Codecs { get; set; } = new string[] { ConfigSettingsConstants.ChdCodecZstd };
-        /// <summary>Compression level 0–9 (NKit scale). Default 9.</summary>
+        /// <summary>Compression level 0-9 (NKit scale). Default 9.</summary>
         public int CompressionLevel { get; set; } = ConfigSettingsConstants.ChdDefaultLevel;
         /// <summary>Block size in bytes (chdman calls this "hunk size"). Default 1 MiB.</summary>
         public int BlockSizeBytes { get; set; } = 1024 * 1024;

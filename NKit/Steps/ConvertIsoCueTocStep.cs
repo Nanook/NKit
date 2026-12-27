@@ -1,4 +1,4 @@
-using Nanook.NKit.Configuration;
+﻿using Nanook.NKit.Configuration;
 using Nanook.NKit.Steps.Shared;
 using System;
 using System.IO;
@@ -29,6 +29,8 @@ namespace Nanook.NKit
         private bool _multiTrackSplit;
         private bool _pastLastTrack; // set once we exhaust all declared track boundaries
         private bool _firstPartOpened; // set on the first Process() call; opens the first track's part
+        private byte[] _storedIndexFileRaw; // stored original CUE/GDI from NKIT sidecar (expand only)
+        private int _outputSectorSize; // 0=source, 2048=cooked, 2352=raw
 
         internal override bool ContractReqPatch => false;
         internal override bool ContractReqChk => false;
@@ -78,8 +80,19 @@ namespace Nanook.NKit
                         cueConfig.BinaryExtension,
                         cueConfig.AudioExtension,
                         cueConfig.SubType,
-                        cueConfig.DataSize
+                        cueConfig.SectorSize
                     };
+
+                    // Parse sector size from _fmt[5]
+                    if (_fmt[5] == ConfigSettingsConstants.CueSectorSizeRaw)
+                        _outputSectorSize = 2352;
+                    else if (_fmt[5] == ConfigSettingsConstants.CueSectorSizeCooked)
+                        _outputSectorSize = 2048;
+                    else
+                        _outputSectorSize = 0; // source
+
+                    if (_fmt[1] == ConfigSettingsConstants.CueTypeSource)
+                        context.Log?.Info(() => "CUE source-faithful mode");
 
                     // Log configuration warnings from centralized parser
                     foreach (string warning in cueConfig.Warnings)
@@ -112,6 +125,82 @@ namespace Nanook.NKit
 
             _multiTrackSplit = _split && (_tracks?.Length ?? 0) > 1;
 
+            // ── Stored index file (expand from NKit-written CHD) ─────────────────────────
+            // For the Expand task, if the CHD contains the original CUE/GDI in its NKIT
+            // sidecar, use it verbatim to produce a 1:1 round-trip.  The stored CUE
+            // preserves FLAGS, INDEX 00 pregaps, and other directives that regeneration
+            // from CHT2 would lose.
+            //
+            // For the Convert task (cue:split, cue:joined, binmerge, …) the user chose an
+            // explicit output format, so we always regenerate from CHT2 regardless of
+            // what was stored  -  the layout may intentionally differ.
+            _storedIndexFileRaw = null;
+            if (context.StepInfo.StepType == TaskType.Expand
+                && _context.ImageInfo.StoredIndexFileData != null
+                && !string.IsNullOrEmpty(_context.ImageInfo.StoredIndexFileName))
+            {
+                string storedExt  = System.IO.Path.GetExtension(_context.ImageInfo.StoredIndexFileName)
+                                        ?.TrimStart('.').ToLowerInvariant();
+                string outputExt  = _outExt?.ToLowerInvariant();
+
+                // Only use stored index when the extension matches the output format
+                // (CUE→CUE or GDI→GDI). Don't use a stored CUE when outputting GDI or vice versa.
+                if (storedExt == outputExt)
+                {
+                    // Parse the stored CUE/GDI so we can determine the correct split/join
+                    // mode from the original rather than from the routing config.
+                    IndexFile storedIdx = IndexFile.Parse(
+                        "", System.IO.Path.GetFileName(_context.ImageInfo.StoredIndexFileName),
+                        "." + storedExt, null,
+                        _context.ImageInfo.StoredIndexFileData, false, false, null);
+
+                    if (storedIdx?.Items?.Length > 0)
+                    {
+                        // Detect split/join from the original CUE: split = multiple distinct BIN files.
+                        bool storedIsSplit = storedIdx.Items
+                            .Select(t => t.FileName)
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .Count() > 1;
+
+                        _split            = storedIsSplit;
+                        _multiTrackSplit  = _split && (_tracks?.Length ?? 0) > 1;
+                        _storedIndexFileRaw = _context.ImageInfo.StoredIndexFileData;
+                    }
+                }
+            }
+
+            // Source-faithful: detect split/join from source when type is "source"
+            if (_fmt[1] == ConfigSettingsConstants.CueTypeSource)
+            {
+                if (_storedIndexFileRaw != null)
+                {
+                    // Already handled above  -  storedIndexFileRaw detection already set _split correctly
+                }
+                else if (_tracks != null && _tracks.Length > 0)
+                {
+                    // No stored index: detect from live tracks
+                    // If all tracks share the same filename → joined source, else split
+                    bool allSameFile = _tracks.Select(t => t.FileName)
+                        .Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+                    _split = !allSameFile;
+                    _multiTrackSplit = _split && _tracks.Length > 1;
+                }
+                else
+                {
+                    // Fallback: split (safest default for multi-track discs)
+                    _split = true;
+                    _multiTrackSplit = (_tracks?.Length ?? 0) > 1;
+                }
+
+                // Source sector size: use first data track's block size
+                if (_outputSectorSize == 0 && _tracks != null && _tracks.Length > 0)
+                {
+                    SourceFileTrack firstDataTrack = _tracks.FirstOrDefault(t => t.TrackType != IndexTrackType.Audio);
+                    if (firstDataTrack != null && firstDataTrack.BlockSize > 0)
+                        _outputSectorSize = firstDataTrack.BlockSize;
+                }
+            }
+
             // Compute track sizes from adjacent ImageOffset values when not already set.
             // CUE source tracks (IndexFile.Parse) have ImageOffset set from INDEX positions
             // but Size=0.  With Size=0 the split condition in writeData fires immediately
@@ -126,6 +215,16 @@ namespace Nanook.NKit
                 }
                 if (_tracks[_tracks.Length - 1].Size == 0)
                     _tracks[_tracks.Length - 1].Size = _size - _tracks[_tracks.Length - 1].ImageOffset;
+            }
+
+            // Update track block sizes to match output sector size
+            if (_outputSectorSize > 0)
+            {
+                foreach (SourceFileTrack t in _tracks)
+                {
+                    if (t.TrackType != IndexTrackType.Audio)
+                        t.BlockSize = _outputSectorSize;
+                }
             }
 
             _firstPartOpened = false;
@@ -189,7 +288,47 @@ namespace Nanook.NKit
             }
 
             string file;
-            if (_container == ContainerType.Toc)
+            if (_storedIndexFileRaw != null)
+            {
+                // Expand from NKit-written CHD: use the stored original CUE/GDI verbatim,
+                // updating only the FILE entry filename(s) to match the actual output BIN names.
+                // This preserves FLAGS, INDEX 00 pregap entries, track types, comments, and all
+                // other CUE directives that regeneration from CHT2 would lose.
+                string storedText = System.Text.Encoding.ASCII.GetString(_storedIndexFileRaw);
+                if (_split)
+                {
+                    // Split: replace each FILE entry with the corresponding track filename.
+                    // The regex matches FILE "..." BINARY or FILE "..." WAVE (case-insensitive).
+                    int trackIdx = 0;
+                    SourceFileTrack[] sortedTracks = _tracks;
+                    storedText = System.Text.RegularExpressions.Regex.Replace(
+                        storedText,
+                        @"FILE\s+""[^""]*""\s+\S+",
+                        m =>
+                        {
+                            if (trackIdx >= sortedTracks.Length)
+                                return m.Value;
+                            string outName = Path.GetFileName(sortedTracks[trackIdx].FileName);
+                            string format  = sortedTracks[trackIdx].TrackType == IndexTrackType.Audio ? "WAVE" : "BINARY";
+                            trackIdx++;
+                            return $"FILE \"{outName}\" {format}";
+                        },
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                }
+                else
+                {
+                    // Joined: single FILE entry pointing to the merged BIN.
+                    string outName = $"{Path.GetFileName(_context.SourceImageName)}.{_binaryType}";
+                    storedText = System.Text.RegularExpressions.Regex.Replace(
+                        storedText,
+                        @"FILE\s+""[^""]*""\s+\S+",
+                        $"FILE \"{outName}\" BINARY",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                }
+                file = storedText;
+                _context.Log?.Info(() => "Using stored original index file for 1:1 expand round-trip");
+            }
+            else if (_container == ContainerType.Toc)
                 file = IndexFile.ToToc(_tracks.Select(a => Path.GetFileName(a.FileName)).ToList(), _context.ImageInfo.CdDiscType ?? CdType.Cdrom, _tracks);
             else
                 file = IndexFile.ToCue(_tracks.Select(a => Path.GetFileName(a.FileName)).ToList(), _split, _tracks);
@@ -230,6 +369,9 @@ namespace Nanook.NKit
                 }
 
                 int write = (!_split || _pastLastTrack) ? sz - total : (int)Math.Min(sz - total, t.Size - base.OutStream.Position);
+                // TODO: When _outputSectorSize == 2048 and source is 2352, strip 16-byte sector headers
+                // and 288-byte EDC/ECC tails per sector. Requires sector-aligned iteration over the buffer.
+                // CdSector.PayloadOffset(track.TrackType) gives the header size for each track type.
                 base.OutStream.Write(buff, offset + total, write); //decrypted if no encryption
                 total += write;
             }

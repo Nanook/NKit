@@ -32,7 +32,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         }
 
         [Theory(DisplayName = "Sony systems support expected formats")]
-        [InlineData(SystemType.PS3, new[] { "cue", "chd", "cso", "cso2", "zso", "deciso", "iso" })]
+        [InlineData(SystemType.PS3, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "deciso", "iso" })]
         [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "chd", "iso" })]
         public void GetSupportedFormats_SonySystems_ReturnsExpectedFormats(SystemType systemType, string[] expectedFormats)
         {
@@ -45,8 +45,8 @@ namespace NKit.Tests.Configuration.ConfigurationManager
 
         [Theory(DisplayName = "Other systems support expected formats")]
         [InlineData(SystemType.WiiU, new[] { "app", "iso", "wux", "chd", "loadiine", "wua" })]
-        [InlineData(SystemType.Dreamcast, new[] { "cue", "chd", "gdi" })]
-        [InlineData(SystemType.PcEngine, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" })]
+        [InlineData(SystemType.Dreamcast, new[] { "cue", "binmerge", "chd", "gdi" })]
+        [InlineData(SystemType.PcEngine, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" })]
         public void GetSupportedFormats_OtherSystems_ReturnsExpectedFormats(SystemType systemType, string[] expectedFormats)
         {
             // Act
@@ -542,7 +542,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         public void GetCueTypes_ReturnsExpectedTypes()
         {
             // Arrange
-            string[] expectedTypes = new[] { "split", "joined" };
+            string[] expectedTypes = new[] { "source", "split", "joined" };
 
             // Act
             IReadOnlyList<string> cueTypes = ConfigSettingsRanges.GetCueTypes();
@@ -659,14 +659,14 @@ namespace NKit.Tests.Configuration.ConfigurationManager
             Assert.Equal("rvz:zstd:15:64kb:8", format);
         }
 
-        [Fact(DisplayName = "CUE format generation with defaults")]
+        [Fact(DisplayName = "CUE format generation with defaults returns bare 'cue'")]
         public void GenerateCueFormatString_WithDefaults_ReturnsExpectedFormat()
         {
             // Act
             string format = ConfigSettingsFormatGenerator.GenerateCueFormatString();
 
-            // Assert
-            Assert.Equal("cue:split:bin:bin:sub", format);
+            // Assert - bare "cue" = source-faithful with all defaults
+            Assert.Equal("cue", format);
         }
 
         [Fact(DisplayName = "CUE format generation with custom values")]
@@ -770,7 +770,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
         [InlineData("cue:joined:img:flac", SystemType.PS1, "joined", "img", "flac", "sub", "")] // Using flac instead of raw
         public void ParseCueFormatConfiguration_ValidFormats_ReturnsExpectedConfig(
             string formatString, SystemType systemType, string expectedCueType,
-            string expectedBinary, string expectedAudio, string expectedSub, string expectedDataSize)
+            string expectedBinary, string expectedAudio, string expectedSub, string expectedSectorSize)
         {
             // Act
             CueFormatConfiguration config = ConfigSettingsFormatParser.ParseFormatConfiguration(formatString, systemType) as CueFormatConfiguration;
@@ -780,7 +780,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
             Assert.Equal(expectedBinary, config.BinaryExtension);
             Assert.Equal(expectedAudio, config.AudioExtension);
             Assert.Equal(expectedSub, config.SubType);
-            Assert.Equal(expectedDataSize, config.DataSize);
+            Assert.Equal(expectedSectorSize, config.SectorSize);
         }
 
         [Fact(DisplayName = "Dreamcast system forces special CUE values")]
@@ -795,7 +795,7 @@ namespace NKit.Tests.Configuration.ConfigurationManager
             Assert.Equal("img", config.BinaryExtension); // Preserves explicit 'img' 
             Assert.Equal("flac", config.AudioExtension); // Preserves explicit 'flac'
             Assert.Equal("", config.SubType); // Forced to empty
-            Assert.Equal("", config.DataSize); // Forced to empty
+            Assert.Equal("", config.SectorSize); // Forced to empty
         }
 
         [Theory(DisplayName = "Extract configuration parsing returns correct values")]

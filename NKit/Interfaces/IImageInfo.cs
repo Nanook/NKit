@@ -30,6 +30,11 @@ namespace Nanook.NKit
         MediaType MediaType { get; }
         SourceFileTrack[] Tracks { get; }
 
+        /// <summary>Original index file bytes from an NKIT sidecar (CHD sources). Null for all other sources.</summary>
+        byte[] StoredIndexFileData => null;
+        /// <summary>Filename of the stored index. Null when <see cref="StoredIndexFileData"/> is null.</summary>
+        string StoredIndexFileName => null;
+
         // Per-section log scope (the reader's stage scope, e.g. [In]/[Out]), wired from the Image's
         // IImageContext.Log so the SectionProcessor (which only holds IImageInfo) can emit a
         // per-section Trace line. Null when no Log / not initialised.

@@ -33,6 +33,11 @@ namespace Nanook.NKit.Iso.Iso9660
         public MediaType MediaType { get; internal set; }
         public SourceFileTrack[] Tracks { get; internal set; }
 
+        /// <summary>Original index file (CUE/GDI) from NKIT sidecar. Non-null for NKit-written CHDs with an embedded index.</summary>
+        public byte[] StoredIndexFileData { get; internal set; }
+        /// <summary>Filename of the stored index (e.g. "game.cue", "disc.gdi").</summary>
+        public string StoredIndexFileName { get; internal set; }
+
         //Written to by Image (Read threads), Access by Fix (Output CsqThread) Only on completion to avoid threading issues (no locking required)
         internal IrdFileResults IrdResults { get; set; }
     }

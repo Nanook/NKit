@@ -394,7 +394,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> cueTypes = ConfigSettingsRanges.GetCueTypes();
 
             // Assert
-            Assert.Equal(2, cueTypes.Count);
+            Assert.Equal(3, cueTypes.Count);
+            Assert.Contains(ConfigSettingsConstants.CueTypeSource, cueTypes);
             Assert.Contains(ConfigSettingsConstants.CueTypeSplit, cueTypes);
             Assert.Contains(ConfigSettingsConstants.CueTypeJoined, cueTypes);
         }
@@ -426,14 +427,14 @@ namespace NKit.Tests.Configuration.ConfigSettings
             Assert.Contains(ConfigSettingsConstants.AudioExtensionRaw, audioExtensions); // Added 'raw'
         }
 
-        [Fact(DisplayName = "CUE format: Default type is Split")]
+        [Fact(DisplayName = "CUE format: Default type is Source (source-faithful)")]
         public void CueFormat_DefaultType_IsSplit()
         {
             // Arrange & Act
             string defaultCueType = ConfigSettingsDefaults.GetDefaultCueType();
 
             // Assert
-            Assert.Equal(ConfigSettingsConstants.CueTypeSplit, defaultCueType);
+            Assert.Equal(ConfigSettingsConstants.CueTypeSource, defaultCueType);
         }
 
         [Fact(DisplayName = "CUE format: Default binary extension is bin")]
@@ -554,8 +555,9 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(7, supportedFormats.Count);
+            Assert.Equal(8, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
+            Assert.Contains(ConfigSettingsConstants.FormatBinMerge, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso2, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatZso, supportedFormats);
@@ -587,8 +589,9 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
             // Assert
-            Assert.Equal(3, supportedFormats.Count);
+            Assert.Equal(4, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
+            Assert.Contains(ConfigSettingsConstants.FormatBinMerge, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatGdi, supportedFormats);
         }
 
@@ -602,9 +605,10 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Arrange & Act
             IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(systemType);
 
-            // Assert - Should support CUE plus additional formats (CHD, CSO, CSO2, ZSO, ISO)
-            Assert.Equal(6, supportedFormats.Count);
+            // Assert - Should support CUE plus additional formats (binmerge, CHD, CSO, CSO2, ZSO, ISO)
+            Assert.Equal(7, supportedFormats.Count);
             Assert.Contains(ConfigSettingsConstants.FormatCue, supportedFormats);
+            Assert.Contains(ConfigSettingsConstants.FormatBinMerge, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatCso2, supportedFormats);
             Assert.Contains(ConfigSettingsConstants.FormatZso, supportedFormats);

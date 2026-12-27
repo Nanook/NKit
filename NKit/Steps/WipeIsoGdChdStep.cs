@@ -88,7 +88,7 @@ namespace Nanook.NKit
                         cueConfig.BinaryExtension,
                         cueConfig.AudioExtension,
                         cueConfig.SubType,
-                        cueConfig.DataSize
+                        cueConfig.SectorSize
                     };
 
                     // Log configuration warnings from centralized provider

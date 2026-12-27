@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -29,12 +29,14 @@ namespace Nanook.NKit.Configuration
                 SystemType.PS3 or SystemType.PS1 or SystemType.PS2 or SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD or SystemType.Default => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatBinMerge,
                     ConfigSettingsConstants.FormatChd,  // CHD from CUE/CCD/GDI sources uses Convert-Iso-Chd (CD CHD with track metadata)
                 },
 
                 SystemType.Dreamcast => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatBinMerge,
                     ConfigSettingsConstants.FormatGdi
                 },
 
@@ -128,6 +130,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PS1 or SystemType.PS2 or SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD or SystemType.Default => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatBinMerge,
                     ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
@@ -138,6 +141,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PS3 => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatBinMerge,
                     ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatCso,
                     ConfigSettingsConstants.FormatCso2,
@@ -178,6 +182,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.Dreamcast => new[]
                 {
                     ConfigSettingsConstants.FormatCue,
+                    ConfigSettingsConstants.FormatBinMerge,
                     ConfigSettingsConstants.FormatChd,
                     ConfigSettingsConstants.FormatGdi
                 },
@@ -228,6 +233,7 @@ namespace Nanook.NKit.Configuration
 
                 // Formats that don't use block sizes (uncompressed formats)
                 ConfigSettingsConstants.FormatCue or
+                ConfigSettingsConstants.FormatBinMerge or
                 ConfigSettingsConstants.FormatGdi or
                 ConfigSettingsConstants.FormatIso or
                 ConfigSettingsConstants.FormatDecIso or
@@ -428,12 +434,13 @@ namespace Nanook.NKit.Configuration
                         return GetZlibLevels();
 
                     case ConfigSettingsConstants.FormatChd:
-                        // CHD uses a 0–9 NKit-normalised scale (all codecs except none)
+                        // CHD uses a 0-9 NKit-normalised scale (all codecs except none)
                         return Enumerable.Range(ConfigSettingsConstants.ChdMinLevel, ConfigSettingsConstants.ChdMaxLevel - ConfigSettingsConstants.ChdMinLevel + 1).ToArray();
 
                     // Formats that don't support compression
                     case ConfigSettingsConstants.FormatIso:
                     case ConfigSettingsConstants.FormatCue:
+                    case ConfigSettingsConstants.FormatBinMerge:
                     case ConfigSettingsConstants.FormatGdi:
                     case ConfigSettingsConstants.FormatWbfs:
                     case ConfigSettingsConstants.FormatCiso:
@@ -499,8 +506,21 @@ namespace Nanook.NKit.Configuration
         {
             return new[]
             {
+                ConfigSettingsConstants.CueTypeSource,
                 ConfigSettingsConstants.CueTypeSplit,
                 ConfigSettingsConstants.CueTypeJoined
+            };
+        }
+
+        /// <summary>
+        /// Gets supported sector sizes for CUE output
+        /// </summary>
+        public static IReadOnlyList<string> GetCueSectorSizes()
+        {
+            return new[]
+            {
+                ConfigSettingsConstants.CueSectorSizeRaw,    // "2352"
+                ConfigSettingsConstants.CueSectorSizeCooked  // "2048"
             };
         }
 

@@ -45,10 +45,10 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.PS3, new[] { "cue", "chd", "cso", "cso2", "zso", "deciso", "iso" }, true)]
+        [InlineData(SystemType.PS3, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "deciso", "iso" }, true)]
         [InlineData(SystemType.PSP, new[] { "cso", "cso2", "zso", "chd", "iso" }, false)]
-        [InlineData(SystemType.PS1, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.PS2, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PS1, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PS2, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
         public void Sony_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -100,7 +100,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.Dreamcast, new[] { "cue", "chd", "gdi" }, false)]
+        [InlineData(SystemType.Dreamcast, new[] { "cue", "binmerge", "chd", "gdi" }, false)]
         public void Dreamcast_System_SupportsCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -117,10 +117,10 @@ namespace NKit.Tests.Configuration.ConfigSettings
         }
 
         [Theory]
-        [InlineData(SystemType.PcEngine, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.CDi, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.Saturn, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
-        [InlineData(SystemType.SegaCD, new[] { "cue", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.PcEngine, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.CDi, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.Saturn, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
+        [InlineData(SystemType.SegaCD, new[] { "cue", "binmerge", "chd", "cso", "cso2", "zso", "iso" }, true)]
         public void CD_Based_Systems_SupportCorrectFormats(SystemType system, string[] expectedFormats, bool supportsDualFormat)
         {
             // Act
@@ -333,7 +333,8 @@ namespace NKit.Tests.Configuration.ConfigSettings
             IReadOnlyList<string> audioExtensions = ConfigSettingsRanges.GetAudioExtensions();
 
             // Assert
-            Assert.Equal(2, cueTypes.Count);
+            Assert.Equal(3, cueTypes.Count);
+            Assert.Contains("source", cueTypes);
             Assert.Contains("split", cueTypes);
             Assert.Contains("joined", cueTypes);
 
@@ -481,7 +482,7 @@ namespace NKit.Tests.Configuration.ConfigSettings
             // Assert
             string[] expectedFormats = new[]
             {
-                "app", "chd", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
+                "app", "binmerge", "chd", "ciso", "cso", "cso2", "cue", "deciso", "gdi", "iso", "loadiine", "nkitiso", "rvz", "wbfs", "wua", "wux", "xiso", "zso"
             };
 
             Assert.Equal(expectedFormats.Length, allFormats.Count);

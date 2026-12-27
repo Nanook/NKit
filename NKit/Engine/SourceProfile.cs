@@ -127,7 +127,11 @@ namespace Nanook.NKit
                             config = isGdRom ? "GdRom" + fmt[0] : fmt[0];
                             break;
                         default:
-                            config = fmt[0];
+                            // binmerge is a user-friendly alias for CUE joined/split output.
+                            // Normalise to "cue" so the routing table routes it to Convert-Iso-CueToc.
+                            config = string.Equals(fmt[0], ConfigSettingsConstants.FormatBinMerge, System.StringComparison.OrdinalIgnoreCase)
+                                   ? ConfigSettingsConstants.FormatCue
+                                   : fmt[0];
                             break;
                     }
                     break;

@@ -1,4 +1,4 @@
-namespace Nanook.NKit.Configuration
+﻿namespace Nanook.NKit.Configuration
 {
     /// <summary>
     /// Constants used throughout the NKit configuration system.
@@ -89,6 +89,7 @@ namespace Nanook.NKit.Configuration
 
         public const string FormatXiso = "xiso";
         public const string FormatChd = "chd";
+        public const string FormatBinMerge = "binmerge";
 
         // ======= CHD Codec Names (chdman FourCC names) =======
 
@@ -99,7 +100,7 @@ namespace Nanook.NKit.Configuration
         public const string ChdCodecFlac = "flac";
         public const string ChdCodecNone = "none";
 
-        // CD-compound codecs (future use — accepted but mapped to raw equivalents for now)
+        // CD-compound codecs (future use  -  accepted but mapped to raw equivalents for now)
         public const string ChdCodecCdLzma = "cdlz";
         public const string ChdCodecCdZlib = "cdzl";
         public const string ChdCodecCdFlac = "cdfl";
@@ -112,18 +113,18 @@ namespace Nanook.NKit.Configuration
             ChdCodecCdLzma, ChdCodecCdZlib, ChdCodecCdFlac
         };
 
-        // Level 0–9 (NKit-normalised; maps to codec-specific ranges internally)
+        // Level 0-9 (NKit-normalised; maps to codec-specific ranges internally)
         public const int ChdMinLevel       = 0;
         public const int ChdMaxLevel       = 9;
         public const int ChdDefaultLevel   = 9;
 
         // Block size defaults (NKit terminology; chdman calls this "hunk size")
-        public const string ChdDefaultBlockSize = "1mb";   // largest available — best for large ISO images
+        public const string ChdDefaultBlockSize = "1mb";   // largest available  -  best for large ISO images
 
         public const int ChdDefaultParallelism = 4;
         public const int ChdMaxParallelism      = 32;
 
-        // Default codec — ZSTD gives the best speed/ratio balance for ISO images
+        // Default codec  -  ZSTD gives the best speed/ratio balance for ISO images
         public const string ChdDefaultCodecs = "zstd";
 
         // ======= Display Format Names =======
@@ -148,6 +149,7 @@ namespace Nanook.NKit.Configuration
         public const string DisplayFormatNkitIso = "NKit ISO";
         public const string DisplayFormatXiso = "XISO";
         public const string DisplayFormatChd = "CHD";
+        public const string DisplayFormatBinMerge = "BinMerge";
 
         // ======= Encoding Types =======
 
@@ -174,6 +176,9 @@ namespace Nanook.NKit.Configuration
 
         public const string CueTypeSplit = "split";
         public const string CueTypeJoined = "joined";
+        public const string CueTypeSource = "source";
+        public const string CueSectorSizeRaw = "2352";
+        public const string CueSectorSizeCooked = "2048";
         public const string DefaultCueSubType = "sub";
 
         // ======= Binary Extensions =======
@@ -271,6 +276,7 @@ namespace Nanook.NKit.Configuration
             FormatNkitIso => DisplayFormatNkitIso,
             FormatNkitIsoAlias => DisplayFormatNkitIso, // legacy alias
             FormatChd => DisplayFormatChd,
+            FormatBinMerge => DisplayFormatBinMerge,
             _ => format?.ToUpper() ?? ""
         };
 
@@ -295,6 +301,7 @@ namespace Nanook.NKit.Configuration
             DisplayFormatGdi => FormatGdi,
             DisplayFormatNkitIso => FormatNkitIso,
             DisplayFormatChd => FormatChd,
+            DisplayFormatBinMerge => FormatBinMerge,
             _ => display?.ToLower() ?? ""
         };
 

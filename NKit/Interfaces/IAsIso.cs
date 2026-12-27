@@ -40,5 +40,15 @@ namespace Nanook.NKit
         /// per-track areas and to populate <c>IImageInfo.Tracks</c> for the convert/expand steps.
         /// </summary>
         SourceFileTrack[] Tracks => null;
+
+        /// <summary>
+        /// Original index file bytes (CUE/GDI) stored inside an NKIT header sidecar ZIP.
+        /// Non-null only for CHD sources written by NKit that embedded the original index.
+        /// Used by expand steps to restore a 1:1 copy of the original index file.
+        /// </summary>
+        byte[] StoredIndexData => null;
+
+        /// <summary>Filename of the stored index (e.g. "game.cue"). Null when <see cref="StoredIndexData"/> is null.</summary>
+        string StoredIndexFileName => null;
     }
 }
