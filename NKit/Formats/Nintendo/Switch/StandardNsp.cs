@@ -29,7 +29,7 @@ namespace Nanook.NKit.Nintendo.Switch
         public IAreaFileSystemView AreaView { get; }
         public void Complete() { }
 
-        public StandardNsp(Stream stream)
+        public StandardNsp(Stream stream, bool compressed = false)
         {
             Size = stream.Length;
             byte[] prefix = new byte[16];
@@ -79,6 +79,10 @@ namespace Nanook.NKit.Nintendo.Switch
 
                 switch (name.Substring(32))
                 {
+                    case ".ncz" when compressed && metaIndex == -1:
+                        if (!ids.Add(id) || length <= 0x4050)
+                            throw Invalid($"duplicate content ID or invalid NCZ size for {name}");
+                        break;
                     case ".nca" when metaIndex == -1:
                     case ".cnmt.nca" when metaIndex == -1 && i > 0:
                         if (!ids.Add(id) || length < NcaHeaderSize || length % 0x200 != 0)

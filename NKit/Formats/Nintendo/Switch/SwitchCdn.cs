@@ -121,6 +121,14 @@ namespace Nanook.NKit.Nintendo.Switch
         // before any payload is copied. SourceStream opens only one part at a time.
         internal static Stream OpenPackage(IReadOnlyList<(string Name, long Size, Func<Stream> Open)> members, ILogScope log)
         {
+            byte[] header = BuildHeader(members.Select(m => (m.Name, m.Size)).ToArray());
+            long[] sizes = members.Select(m => m.Size).Prepend(header.LongLength).ToArray();
+            return new BufferStream(SourceStream.Open(
+                i => i == 0 ? new MemoryStream(header, false) : members[i - 1].Open(), sizes, false, log), log);
+        }
+
+        internal static byte[] BuildHeader(IReadOnlyList<(string Name, long Size)> members)
+        {
             if (members.Count is < 2 or > 65536)
                 throw Invalid("invalid CDN member count");
             int names = 16 + 24 * members.Count;
@@ -149,9 +157,7 @@ namespace Nanook.NKit.Nintendo.Switch
                     writer.Write((byte)0);
                 }
             }
-            long[] sizes = members.Select(m => m.Size).Prepend(header.LongLength).ToArray();
-            return new BufferStream(SourceStream.Open(
-                i => i == 0 ? new MemoryStream(header, false) : members[i - 1].Open(), sizes, false, log), log);
+            return header;
         }
     }
 }

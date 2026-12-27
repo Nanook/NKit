@@ -1,38 +1,28 @@
 #if NET8_0_OR_GREATER
 using System;
-using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace Nanook.NKit.Nintendo.Switch
 {
-    // One private workspace per conversion. The codec never sees an original input
-    // path or the final destination. Only validated files leave the workspace.
+    // Private staging allows a complete round trip before the first output byte.
     internal sealed class StandardNsz : IDisposable
     {
-        private readonly string _codec;
         private readonly string _keys;
         private readonly string _root;
         private readonly ILogScope _log;
         private readonly CancellationToken _cancel;
-        private string Certificate => Path.Combine(_root, "common.cert");
         private string Package => Path.Combine(_root, "source.nsp");
+        private string Archive => Path.Combine(_root, "source.nsz");
 
         internal StandardNsz(string keys, string temp, ILogScope log, CancellationToken cancel)
         {
             if (string.IsNullOrWhiteSpace(keys))
-                throw Invalid("requires prod.keys for signed verification. Set --switch:keys to the file or its directory");
+                throw Invalid("requires prod.keys in keys/switch or an explicit --switch:keys path");
             _keys = Path.GetFullPath(Directory.Exists(keys) ? Path.Combine(keys, "prod.keys") : keys);
             if (!File.Exists(_keys))
                 throw Invalid("prod.keys file not found");
-            _codec = Environment.GetEnvironmentVariable("NKIT_NSFW_PATH")
-                ?? Path.Combine(AppContext.BaseDirectory, "nsfw", OperatingSystem.IsWindows() ? "nsfw.exe" : "nsfw");
-            if (!Path.IsPathFullyQualified(_codec) || !File.Exists(_codec))
-                throw Invalid("install the NSFW Standard NSZ v1 helper in the nsfw application subfolder or set NKIT_NSFW_PATH to its absolute path");
             _log = log;
             _cancel = cancel;
             _root = Path.GetFullPath(Path.Combine(string.IsNullOrEmpty(temp) ? Path.GetTempPath() : temp,
@@ -50,156 +40,96 @@ namespace Nanook.NKit.Nintendo.Switch
             if (package?.ManifestChecked != true || !package.IntegrityChecked)
                 throw Invalid("a complete Standard NSP with verified NCA headers and CNMT is required");
 
-            // Validate the same snapshot that will be compressed. Never let the
-            // codec's automatic normalization path accept a loose or tolerated NSP.
-            bool hasTicket = package.FileSystem.Files.Any(f => f.Name.EndsWith(".tik", StringComparison.Ordinal));
-            string output;
             using (var input = File.OpenRead(Package))
             {
                 VerifyCopy(input, package.Size, sourceHash, "staged NSP", _cancel);
-                PrepareCertificate(input);
-                Validate(Package, false, hasTicket);
                 _log?.Info(() => "Encoding Standard NSZ v1 (solid Zstandard 1.5.7, level 19, zero workers).");
-                output = Transform("compress", Package, "nsz", "--level", "19", "--threads", "0");
+                using var output = File.Create(Archive);
+                NszCodec.Compress(input, package, output, _keys, _cancel);
             }
-            File.Delete(Package); // release the staged copy before reconstructing another full NSP
-            using var archive = File.OpenRead(output);
-            byte[] archiveHash = Digest(archive, _cancel);
-            Validate(output, true, hasTicket);
+            File.Delete(Package);
 
-            // A reproducible frame alone says nothing about omitted files or
-            // changed padding. Compare the entire NSP with the incoming stream.
-            string restored = Expand(output);
-            using (var decoded = File.OpenRead(restored))
-                VerifyCopy(decoded, package.Size, sourceHash, "reconstructed NSP", _cancel);
-            File.Delete(restored);
+            // Include the complete original PFS0 header, ticket and certificate.
+            using var archive = File.OpenRead(Archive);
+            byte[] archiveHash = Digest(archive, _cancel);
+            using (var restored = File.Create(Package))
+            {
+                archive.Position = 0;
+                NszCodec.Expand(archive, restored, _keys, _cancel);
+                restored.Position = 0;
+                VerifyCopy(restored, package.Size, sourceHash, "reconstructed NSP", _cancel);
+                VerifyFrames(archive, restored, package);
+            }
             _log?.Info(() => "Standard NSZ v1 verified. Reconstructed NSP SHA-256 matches the source.");
-            return (output, archiveHash);
+            return (Archive, archiveHash);
         }
 
         internal Stream Open(SourceFile source)
         {
-            string path = Path.Combine(_root, "source.nsz");
             using (var original = source.OpenFileStream(_log))
-            using (var file = File.Create(path))
+            using (var file = File.Create(Archive))
                 Copy(original, file);
-            using var input = File.OpenRead(path);
-            PrepareCertificate(input);
-            Validate(path, true);
-            return new BufferStream(File.OpenRead(Expand(path)), _log);
+            using (var archive = File.OpenRead(Archive))
+            using (var restored = File.Create(Package))
+            {
+                NszCodec.Expand(archive, restored, _keys, _cancel);
+                restored.Position = 0;
+                var package = new StandardNsp(restored);
+                // Even the reproducibility pass must only encode a verified NSP.
+                using var verifier = new NspVerifier(package, _keys);
+                byte[] buffer = new byte[131072];
+                foreach (IFsFile file in package.FileSystem.Files)
+                {
+                    if (file.IsSystemFile)
+                        continue;
+                    for (long offset = 0; offset < file.FsSize;)
+                    {
+                        _cancel.ThrowIfCancellationRequested();
+                        int count = (int)Math.Min(buffer.Length, file.FsSize - offset);
+                        restored.ReadExactly(buffer, 0, count);
+                        verifier.Append(file, offset, buffer, 0, count);
+                        offset += count;
+                    }
+                }
+                VerifyFrames(archive, restored, package);
+            }
+            File.Delete(Archive);
+            return new BufferStream(File.OpenRead(Package), _log);
         }
 
-        private void PrepareCertificate(Stream input)
+        private void VerifyFrames(Stream archive, Stream restored, StandardNsp package)
         {
-            // Standard packages with a ticket end in the known common chain.
-            // NSFW needs a writable copy even for validation.
-            byte[] cert = new byte[StandardNsp.CertificateSize];
-            if (input.Length >= cert.Length)
-            {
-                input.Position = input.Length - cert.Length;
-                input.ReadExactly(cert);
-            }
-            if (!NspVerifier.IsCommonCertificate(cert))
-            {
-                string local = Path.Combine(Path.GetDirectoryName(_keys), "common.cert");
-                if (!File.Exists(local) || new FileInfo(local).Length != cert.Length)
-                    throw Invalid("requires a valid common.cert beside prod.keys for a package without a certificate");
-                using var stream = File.OpenRead(local);
-                stream.ReadExactly(cert);
-                if (!NspVerifier.IsCommonCertificate(cert))
-                    throw Invalid("common certificate SHA-256 mismatch");
-            }
-            File.WriteAllBytes(Certificate, cert);
+            _log?.Info(() => "Checking Standard NSZ v1 frames and content hashes.");
+            using var comparison = new ComparisonStream(archive);
+            NszCodec.Compress(restored, package, comparison, _keys, _cancel);
         }
 
-        private string Expand(string path) => Transform("convert", path, "nsp", "--force-convert");
-
-        private string Transform(string verb, string file, string extension, params string[] options)
+        // Recreate the whole archive, comparing each write with the original on
+        // disk. This also covers section records and PFS0 offsets without storing
+        // a second compressed copy.
+        private sealed class ComparisonStream(Stream original) : Stream
         {
-            string dir = Directory.CreateDirectory(Path.Combine(_root, verb)).FullName;
-            Run(verb, file, ["--keep-name", "-o", dir, .. options]);
-            string[] results = Directory.GetFiles(dir, "*." + extension);
-            if (results.Length != 1)
-                throw Invalid($"expected exactly one .{extension} from NSFW {verb}");
-            return results[0];
-        }
-
-        private void Validate(string file, bool compressed, bool? hasTicket = null)
-        {
-            string report = Path.Combine(_root, compressed ? "nsz.json" : "nsp.json");
-            _log?.Info(() => compressed ? "Checking Standard NSZ v1 frames and content hashes." : "Checking strict Standard NSP eligibility.");
-            string[] options = ["--disable-titledb", "-q", "--json", report];
-            Run("validate", file, compressed ? [.. options, "--require-standard-nsz"] : options);
-            if (!File.Exists(report))
-                throw Invalid("the NSFW helper did not return a validation report");
-            using var stream = File.OpenRead(report);
-            using JsonDocument document = JsonDocument.Parse(stream);
-            RequireReport(document.RootElement, compressed, new FileInfo(file).Length, hasTicket);
-        }
-
-        internal static void RequireReport(JsonElement report, bool compressed, long size, bool? hasTicket = null)
-        {
-            // NSFW may omit false fields. Every positive assertion is mandatory.
-            bool Yes(string name) => report.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.True;
-            bool No(string name) => !report.TryGetProperty(name, out var item) || item.ValueKind == JsonValueKind.False;
-            bool Empty(string name) => report.TryGetProperty(name, out var item) &&
-                item.ValueKind == JsonValueKind.Array && item.GetArrayLength() == 0;
-            bool ValidTicket()
+            private readonly byte[] _buffer = new byte[131072];
+            public override bool CanRead => false;
+            public override bool CanSeek => true;
+            public override bool CanWrite => true;
+            public override long Length => original.Length;
+            public override long Position { get => original.Position; set => original.Position = value; }
+            public override void Flush() { }
+            public override long Seek(long offset, SeekOrigin origin) => original.Seek(offset, origin);
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+            public override void Write(ReadOnlySpan<byte> buffer)
             {
-                bool present = report.TryGetProperty("ticket", out var ticket) && ticket.ValueKind != JsonValueKind.Null;
-                if (hasTicket.HasValue && present != hasTicket.Value)
-                    return false;
-                if (!present)
-                    return No("hasTicket");
-                return Yes("hasTicket") && ticket.ValueKind == JsonValueKind.Object &&
-                    ticket.TryGetProperty("isValid", out var valid) && valid.ValueKind == JsonValueKind.True;
-            }
-
-            if (report.ValueKind != JsonValueKind.Object ||
-                !report.TryGetProperty("fileSize", out var length) || length.ValueKind != JsonValueKind.Number ||
-                !length.TryGetInt64(out long reported) || reported != size ||
-                !Yes(compressed ? "isStandardNsz" : "isStandardNsp") || !No(compressed ? "isStandardNsp" : "isStandardNsz") ||
-                !Yes("headerSignatureValid") || !Yes("ncaValid") || !Yes("contentValid") ||
-                !No("isTolerated") || !No("isHack") || !No("isAlt") || !No("isBadTicket") ||
-                !Empty("errors") || !Empty("warnings") || !ValidTicket())
-                throw Invalid(compressed ? "strict Standard NSZ v1 validation failed" : "only clean, verified Standard NSP input can be compressed");
-        }
-
-        private void Run(string verb, string path, string[] options)
-        {
-            _cancel.ThrowIfCancellationRequested();
-            var start = new ProcessStartInfo(_codec)
-            {
-                WorkingDirectory = _root, UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true
-            };
-            foreach (string arg in new[] { verb, path, "--strict", "-k", _keys, "-c", Certificate }.Concat(options))
-                start.ArgumentList.Add(arg);
-
-            // Never forward the helper's diagnostics, which can include ticket data.
-            using var process = Process.Start(start) ?? throw Invalid("failed to start the NSFW helper");
-            Task stdout = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
-            Task stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
-            try
-            {
-                process.WaitForExitAsync(_cancel).GetAwaiter().GetResult();
-            }
-            catch (OperationCanceledException)
-            {
-                if (!process.HasExited)
-                    process.Kill(entireProcessTree: true);
-                process.WaitForExit();
-                throw;
-            }
-            finally
-            {
-                Task.WhenAll(stdout, stderr).GetAwaiter().GetResult();
-            }
-            if (process.ExitCode != 0)
-            {
-                if (verb == "validate" && Path.GetExtension(path) == ".nsz")
-                    throw Invalid($"strict Standard NSZ v1 validation failed (exit {process.ExitCode}). Check the keys, content hashes and reproducible frame encoding");
-                throw Invalid($"NSFW {verb} failed for {Path.GetExtension(path)} (exit {process.ExitCode}). Check the keys, source and Standard NSZ v1 helper");
+                while (!buffer.IsEmpty)
+                {
+                    int count = Math.Min(_buffer.Length, buffer.Length);
+                    original.ReadExactly(_buffer, 0, count);
+                    if (!buffer[..count].SequenceEqual(_buffer.AsSpan(0, count)))
+                        throw Invalid("archive does not match the reproducible v1 encoding");
+                    buffer = buffer[count..];
+                }
             }
         }
 
@@ -224,7 +154,7 @@ namespace Nanook.NKit.Nintendo.Switch
             }
         }
 
-        private static InvalidDataException Invalid(string reason) => new InvalidDataException($"Standard NSZ: {reason}.");
+        internal static InvalidDataException Invalid(string reason) => new InvalidDataException($"Standard NSZ: {reason}.");
 
         public void Dispose()
         {
