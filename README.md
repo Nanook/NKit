@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Multiplatform disc image processor & deduplicated game storage</strong><br/>
-  Convert, extract, scan, verify, fix, and deduplicate images across 15 gaming systems.<br/>
+  Convert, extract, scan, verify, fix, and deduplicate disc images across 15 gaming systems.<br/>
   Then store your entire collection at ~80% space savings with instant virtual-drive mounting.
 </p>
 
@@ -79,7 +79,7 @@ This isn't better compression. It's **filesystem-level deduplication** - shared 
 | GameCube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Wii | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Wii U | ✅ | ✅ | - | ✅ | ✅ | ✅ |
-| Switch (Standard NSP, Standard NSZ and CDN) | ✅ | ✅ | - | ✅ | ✅ | ✅ |
+| [Switch](NKit/Formats/Nintendo/Switch/README.md) | ✅ | ✅ | - | ✅ | ✅ | ✅ |
 | PS3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | PS1 / PS2 / PSP | ✅ | ✅ | - | ✅ | ✅ | ✅ |
 | Dreamcast | ✅ | ✅ | - | ✅ | ✅ | ✅ |
@@ -89,27 +89,13 @@ This isn't better compression. It's **filesystem-level deduplication** - shared 
 
 ### Supported Formats
 
-**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), Wii U CDN/APP, XISO, Standard NSP, Standard NSZ, Switch CDN
+**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), CDN/APP, XISO, Standard NSP, Standard NSZ, Switch CDN
 
 **Writes:** ISO, RVZ (Zstandard/LZMA), WBFS, CISO, WUX, CSO, ZSO, APP, CUE, GDI, Standard NSP, Standard NSZ, Switch CDN
 
-### Nintendo Switch packages
-
-NKit reads NSFW Standard NSP v0.3 files and Switch CDN folders. NKDS stores the original PFS0 header and each package member separately. Export defaults to an exact NSP and can also write a CDN folder.
-
-```sh
-nkit verify --switch:keys "$HOME/.switch" Example.nsp
-nkit convert --switch:keys "$HOME/.switch" --format nsp --output ./packages ./cdn/Example
-nkds add --datastore ./switch.nkds Example.nsp -switch:keys "$HOME/.switch/prod.keys"
-```
-
-**Standard NSZ v1 is optional.** It requires a separate compatible NSFW helper and a verified Standard NSP or exact CDN set. NKit checks that the archive restores the complete original package before publishing it, even with `--verify n`.
-
-See the [Switch format and verification guide](NKit/Formats/Nintendo/Switch/README.md) for requirements, examples, the byte layout and the limits of keyless checks.
-
 ### Archive Support (Forward-Reading)
 
-NKit reads images directly from archives. Standard NSZ operations also use temporary storage for verification.
+Process images directly from archives - no temp files, no extraction to disk:
 
 - **RAR** (1–5) - split, multi-volume, solid
 - **ZIP / ZipX** - split, multi-volume, Zstandard/XZ compression
@@ -167,7 +153,7 @@ Yes. See [Contributing](https://github.com/Nanook/NKit/wiki/Contributing) for ho
 Yes, always. NKit and NKDS are a hobby and a gift to the communities I enjoy being part of. If you'd like to support the work, you can [buy me a beer](https://ko-fi.com/nanook_) or [sponsor me](https://ko-fi.com/nanook_/tiers).
 
 **Q: Does NKDS support all systems?**
-See the Dedupe column in Supported Systems above. Switch sets support Standard NSP, Standard NSZ and CDN folder import, verification and export.
+The DataStore (add/mount/export) currently supports GameCube, Wii, Wii U, and Switch. More systems are coming. NKit itself (convert, extract, scan, verify) already supports all 15 systems.
 
 **Q: Do I need to install .NET?**
 No. All releases are native AOT binaries - fully self-contained.
