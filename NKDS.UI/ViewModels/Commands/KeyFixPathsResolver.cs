@@ -16,10 +16,13 @@ internal static class KeyFixPathsResolver
     public static ResolvedKeyFixPaths Resolve(IConfigService configService)
     {
         KeysAndFixPathsConfig config = configService.KeysAndFixPaths;
+        string? switchKeys = PathResolver.ToAbsolute(config.SwitchKeysPath);
+        if (config.SwitchKeysPath == KeysAndFixPathsConfig.DefaultSwitchKeysPath && !System.IO.File.Exists(switchKeys))
+            switchKeys = null;
         return new ResolvedKeyFixPaths
         {
             WiiUKeysPath = PathResolver.ToAbsolute(config.WiiUKeysPath),
-            SwitchKeysPath = PathResolver.ToAbsolute(config.SwitchKeysPath),
+            SwitchKeysPath = switchKeys,
             Ps3KeysPath = PathResolver.ToAbsolute(config.Ps3KeysPath),
             GameCubeFixInfoPath = PathResolver.ToAbsolute(config.GameCubeFixInfoPath),
             GameCubeFixFilesPath = PathResolver.ToAbsolute(config.GameCubeFixFilesPath),

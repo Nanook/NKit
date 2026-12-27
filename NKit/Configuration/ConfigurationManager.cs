@@ -203,7 +203,7 @@ namespace Nanook.NKit.Configuration
             // Use the new DefaultPathProvider for path defaults
             UiPathDefaults pathDefaults = _pathProvider.GetModeOptimizedDefaults(_context);
             if (systemType == SystemType.Switch)
-                pathDefaults.Keys = string.Empty; // Switch uses an optional prod.keys file, never a ZIP mask.
+                pathDefaults.Keys = ConfigSettingsConstants.SwitchKeysPath;
 
             // Get other defaults from configuration provider
             UiGeneralDefaults generalDefaults = ConfigSettingsDefaults.GetUiGeneralDefaults();

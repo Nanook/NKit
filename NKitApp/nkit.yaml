@@ -221,7 +221,7 @@ sys:
     dedupe:
     ogmr:
     base-in:
-    keys:                        #prod.keys file or directory, required for CDN input and NSZ, optional for signed NSP checks
+    keys: $configPath$/keys/$system$/prod.keys     #required for CDN input and NSZ, optional for signed NSP checks
     dat: $configPath$/dats/$system$/*.zip//*.dat
     mask: mi:*
     format: nsp                  #nsp for Standard NSP, nsz for verified Standard NSZ v1 or cdn for a folder

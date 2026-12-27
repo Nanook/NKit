@@ -16,6 +16,7 @@ namespace Nanook.NKit.Configuration
 
         public const string DirectoryNameDats = "dats";
         public const string DirectoryNameKeys = "keys";
+        public const string SwitchKeysPath = "$configPath$/keys/$system$/prod.keys";
         public const string DirectoryNameFix = "fix";
         public const string DirectoryNameScans = "scans";
         public const string DirectoryNameOut = "out";

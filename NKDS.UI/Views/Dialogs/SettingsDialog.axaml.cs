@@ -69,6 +69,17 @@ public partial class SettingsDialog : Window
             interaction.SetOutput(path);
         }).DisposeWith(_interactionDisposables);
 
+        viewModel.KeysFixFilesTab.ShowSwitchKeysPicker.RegisterHandler(async interaction =>
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Select Switch prod.keys",
+                AllowMultiple = false,
+                FileTypeFilter = new[] { new FilePickerFileType("Switch keys") { Patterns = new[] { "*.keys" } } }
+            });
+            interaction.SetOutput(files.Count > 0 ? files[0].TryGetLocalPath() : null);
+        }).DisposeWith(_interactionDisposables);
+
         // Register keys archive picker interaction for Keys & Fix Files tab
         viewModel.KeysFixFilesTab.ShowKeysArchivePicker.RegisterHandler(async interaction =>
         {

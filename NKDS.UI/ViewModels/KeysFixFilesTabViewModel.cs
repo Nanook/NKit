@@ -195,6 +195,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
     /// Used for keys archive paths (zip files containing encryption keys).
     /// </summary>
     public Interaction<RxVoid, string?> ShowKeysArchivePicker { get; } = new();
+    public Interaction<RxVoid, string?> ShowSwitchKeysPicker { get; } = new();
 
     // --- Browse commands ---
 
@@ -327,7 +328,7 @@ public class KeysFixFilesTabViewModel : ViewModelBase
 
     private async Task BrowseSwitchKeysAsync()
     {
-        string? path = await ShowFolderPicker.Handle(RxVoid.Default);
+        string? path = await ShowSwitchKeysPicker.Handle(RxVoid.Default);
         if (!string.IsNullOrEmpty(path))
             SwitchKeysPath = PathResolver.ToStorable(path);
     }
