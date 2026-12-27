@@ -2516,6 +2516,12 @@ public sealed class NkdsOperations : INkdsOperations
             args.Add(keyFixPaths.WiiUKeysPath);
         }
 
+        if (!string.IsNullOrWhiteSpace(keyFixPaths.SwitchKeysPath))
+        {
+            args.Add("-switch:keys");
+            args.Add(keyFixPaths.SwitchKeysPath);
+        }
+
         if (!string.IsNullOrWhiteSpace(keyFixPaths.DreamcastFixInfoPath))
         {
             args.Add("-dreamcast:fixInfo");

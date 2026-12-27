@@ -78,6 +78,9 @@ namespace Nanook.NKit
             // - the table then only ever sees a single concrete format, never a "/".
             configString = DualFormat.Parse(configString).For(isFolderIndex);
 
+            if (system == SystemType.Switch && task == TaskType.Convert && string.IsNullOrEmpty(configString))
+                configString = ConfigSettingsConstants.FormatNsp;
+
             string srcType = (isFolderIndex ? OutputType.FolderIndex : OutputType.Image).ToString().ToLower();
             // FolderFormat sources (WUA file or Loadiine synthetic folder) get a dedicated srcType
             // so the routing table dispatches to the direct pipeline steps instead of disc-image
@@ -100,6 +103,20 @@ namespace Nanook.NKit
         {
             string config = "";
             string[] fmt = new[] { "" };
+            // A Standard NSP is already the native image. Use the generic lossless image
+            // rows (empty discriminator), retaining "nsp" as the actual output extension.
+            if (system == SystemType.Switch && (task == TaskType.Convert || task == TaskType.Expand))
+            {
+                if (task == TaskType.Expand)
+                    return "";
+                if (string.Equals(configString, ConfigSettingsConstants.FormatNsz, System.StringComparison.OrdinalIgnoreCase))
+                    return ConfigSettingsConstants.FormatNsz;
+                if (string.Equals(configString, ConfigSettingsConstants.FormatCdn, System.StringComparison.OrdinalIgnoreCase))
+                    return ConfigSettingsConstants.FormatCdn;
+                return string.IsNullOrEmpty(configString) || string.Equals(configString, ConfigSettingsConstants.FormatNsp, System.StringComparison.OrdinalIgnoreCase)
+                    ? "" : "unsupported";
+            }
+
             switch (task)
             {
                 case TaskType.Convert:

@@ -80,6 +80,9 @@ namespace Nanook.NKit.Configuration
         public const string FormatDecIso = "deciso";
         public const string FormatApp = "app";
         public const string FormatTmd = "tmd";
+        public const string FormatNsp = "nsp";
+        public const string FormatNsz = "nsz";
+        public const string FormatCdn = "cdn";
         public const string FormatWux = "wux";
         public const string FormatToc = "toc";
         public const string FormatLoadiine = "loadiine";
@@ -103,6 +106,9 @@ namespace Nanook.NKit.Configuration
         public const string DisplayFormatZso = "ZSO";
         public const string DisplayFormatApp = "APP";
         public const string DisplayFormatTmd = "TMD";
+        public const string DisplayFormatNsp = "Standard NSP";
+        public const string DisplayFormatNsz = "Standard NSZ";
+        public const string DisplayFormatCdn = "Switch CDN";
         public const string DisplayFormatWux = "WUX";
         public const string DisplayFormatCue = "CUE";
         public const string DisplayFormatGdi = "GDI";
@@ -224,6 +230,9 @@ namespace Nanook.NKit.Configuration
             FormatCso2 => DisplayFormatCso2,
             FormatZso => DisplayFormatZso,
             FormatApp => DisplayFormatApp,
+            FormatNsp => DisplayFormatNsp,
+            FormatNsz => DisplayFormatNsz,
+            FormatCdn => DisplayFormatCdn,
             FormatWux => DisplayFormatWux,
             FormatLoadiine => DisplayFormatLoadiine,
             FormatWua => DisplayFormatWua,
@@ -248,6 +257,9 @@ namespace Nanook.NKit.Configuration
             DisplayFormatCso2 => FormatCso2,
             DisplayFormatZso => FormatZso,
             DisplayFormatApp => FormatApp,
+            DisplayFormatNsp => FormatNsp,
+            DisplayFormatNsz => FormatNsz,
+            DisplayFormatCdn => FormatCdn,
             DisplayFormatWux => FormatWux,
             DisplayFormatLoadiine => FormatLoadiine,
             DisplayFormatWua => FormatWua,

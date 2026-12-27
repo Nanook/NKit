@@ -94,7 +94,7 @@ namespace NKit.Ui.UserControls
         public async void OnSelectKeysArchiveClicked(object sender, RoutedEventArgs args)
         {
             PathsControlViewModel dataContext = DataContext as PathsControlViewModel;
-            string newPath = await GetFilePath("Select Keys Archive", dataContext.Settings.Keys);
+            string newPath = await GetFilePath(dataContext.Settings.System == Nanook.NKit.SystemType.Switch ? "Select prod.keys" : "Select Keys Archive", dataContext.Settings.Keys);
             if (newPath != null)
             {
                 dataContext.Settings.Keys = newPath;

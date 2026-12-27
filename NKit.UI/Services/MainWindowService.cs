@@ -15,6 +15,7 @@ namespace NKit.Ui.Services
                 SystemType.GameCube,
                 SystemType.Wii,
                 SystemType.WiiU,
+                SystemType.Switch,
                 // Sony
                 SystemType.PS1,
                 SystemType.PS2,
@@ -76,6 +77,7 @@ namespace NKit.Ui.Services
             //Nintendo
             SystemType.GameCube => new ObservableCollection<TaskType> { TaskType.Convert, TaskType.Extract, TaskType.Fix, TaskType.Scan, TaskType.Verify, TaskType.Dedupe, }, //TaskType.Expand, TaskType.FixExtract 
             SystemType.Wii => new ObservableCollection<TaskType> { TaskType.Convert, TaskType.Extract, TaskType.Fix, TaskType.Scan, TaskType.Verify, TaskType.Dedupe, }, //TaskType.Expand, TaskType.FixExtract 
+            SystemType.Switch => new ObservableCollection<TaskType>(TaskCapabilities.SupportedTasks(SystemType.Switch)),
             SystemType.WiiU => new ObservableCollection<TaskType> { TaskType.Convert, TaskType.Extract, TaskType.Scan, TaskType.Verify, TaskType.Dedupe, }, //TaskType.Expand, 
             //Phillips
             SystemType.CDi => new ObservableCollection<TaskType> { TaskType.Convert, TaskType.Extract, TaskType.Scan, TaskType.Verify, },

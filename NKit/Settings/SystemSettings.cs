@@ -411,6 +411,8 @@ namespace Nanook.NKit
                 // Use configuration service to determine appropriate extension based on system
                 IReadOnlyList<string> supportedFormats = ConfigSettingsRanges.GetSupportedFormats(this.SystemType);
 
+                if (this.SystemType == SystemType.Switch)
+                    return ConfigSettingsConstants.FormatNsp;
                 // Prefer ISO for systems that support it, otherwise use CUE
                 if (supportedFormats.Contains(ConfigSettingsConstants.FormatIso, StringComparer.OrdinalIgnoreCase))
                 {

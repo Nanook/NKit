@@ -295,8 +295,7 @@ namespace NKit.Ui.Services
                 if (!string.IsNullOrEmpty(settings.Dat))
                     settings.Dat = configManager.ExpandConfigPathSystemOnly(settings.Dat, systemString);
 
-                // Only expand keys for WiiU and PS3 systems
-                if ((settings.System == SystemType.WiiU || settings.System == SystemType.PS3) && !string.IsNullOrEmpty(settings.Keys))
+                if (ConfigSettingsDefaults.IsKeysSupported(settings.System) && !string.IsNullOrEmpty(settings.Keys))
                     settings.Keys = configManager.ExpandConfigPathSystemOnly(settings.Keys, systemString);
 
                 if (!string.IsNullOrEmpty(settings.KeysPath_Manual) && settings.KeysPath_Manual.Contains("$"))

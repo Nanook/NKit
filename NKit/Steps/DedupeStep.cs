@@ -340,6 +340,9 @@ namespace Nanook.NKit
             // create formatter which manages its own datastore / image writer
             switch (_context.SystemType)
             {
+                case SystemType.Switch:
+                    _dataStoreFormatter = new DataStoreNspFormatter(dedupeDirectory, _outName, shardSize, _context, blockSizeToUse, setName);
+                    break;
                 case SystemType.GameCube:
                     _dataStoreFormatter = new DataStoreGameCubeFormatter(dedupeDirectory, _outName, shardSize, _context, blockSizeToUse, setName);
                     break;

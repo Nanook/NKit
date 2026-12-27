@@ -19,6 +19,7 @@ internal static class KeyFixPathsResolver
         return new ResolvedKeyFixPaths
         {
             WiiUKeysPath = PathResolver.ToAbsolute(config.WiiUKeysPath),
+            SwitchKeysPath = PathResolver.ToAbsolute(config.SwitchKeysPath),
             Ps3KeysPath = PathResolver.ToAbsolute(config.Ps3KeysPath),
             GameCubeFixInfoPath = PathResolver.ToAbsolute(config.GameCubeFixInfoPath),
             GameCubeFixFilesPath = PathResolver.ToAbsolute(config.GameCubeFixFilesPath),

@@ -17,6 +17,7 @@ public static class FormatMappings
             // Existing entries
             ("gamecube", "iso") => ["iso", "rvz", "ciso", "wbfs"],
             ("wii", "iso") => ["iso", "rvz", "ciso", "wbfs"],
+            ("switch", "nsp") => ["nsp", "nsz", "cdn"],
             ("wiiu", "iso") => ["iso", "wux", "app"],
             ("wiiu", "app") => ["app"],
             ("wiiu", "cdn") => ["app"],

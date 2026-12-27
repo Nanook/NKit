@@ -7,6 +7,7 @@ namespace NkdsUi.Services;
 public sealed class KeysAndFixPathsConfig
 {
     public string WiiUKeysPath { get; set; } = "keys/wiiu/*.zip";
+    public string SwitchKeysPath { get; set; } = string.Empty;
     public string Ps3KeysPath { get; set; } = "keys/ps3/*.zip";
     public string GameCubeFixInfoPath { get; set; } = "fix/fix_gamecube.yaml";
     public string GameCubeFixFilesPath { get; set; } = "fix/gamecube";

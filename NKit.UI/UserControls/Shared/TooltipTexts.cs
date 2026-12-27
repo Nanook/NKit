@@ -137,9 +137,9 @@ Note: Not full implemented. Split will be used in most cases";
 - The dedupe task requires a scanOut path defined";
         public const string Paths_Text_FixInfoPath = "Path to a yaml for systems that support the Fix task";
         public const string Paths_Text_FixFilesPath = "Path to NKit fix files. Known as recovery files by nkit v1";
-        public const string Paths_Text_KeysPath = @"Path to keys. Supported formats: *.key, *.dkey, *.keys and keys.txt
+        public const string Paths_Text_KeysPath = @"Switch CDN input and Standard NSZ require prod.keys or its folder. For Standard NSP, select it to check signed NCA headers and the CNMT, or leave blank for package and content ID checks.
 
-Examples:
+PS3 and Wii U support *.key, *.dkey, *.keys and keys.txt.
 - keys/wiiu          Folder scanned for key files
 - keys/wiiu/*.zip    All zip archives searched for key files inside
 - keys/wiiu/k.zip    Specific archive searched for key files inside
@@ -163,7 +163,7 @@ PS3 and WiiU will try all loaded keys to find a match";
         public const string Paths_Button_SelectFixInfo = "Select the Fix Info file";
         public const string Paths_Button_SelectFixFiles = "Select the Fix Files folder";
         public const string Paths_Button_SelectKeys = "Select the Keys folder";
-        public const string Paths_Button_SelectKeysArchive = "Select a keys archive (zip, 7z, rar)";
+        public const string Paths_Button_SelectKeysArchive = "Select prod.keys for Switch or a keys archive for PS3 or Wii U";
         public const string Paths_Button_SelectRedumpDats = "Select the Redump DATs folder";
         public const string Paths_Button_SelectNoIntroDats = "Select the No-Intro DATs folder";
         public const string Paths_Button_SelectTosecDats = "Select the TOSEC DATs folder";

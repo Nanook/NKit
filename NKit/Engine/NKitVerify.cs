@@ -108,6 +108,9 @@ namespace Nanook.NKit
             ChecksumType? chk;
             switch (si.VerifyMethod)
             {
+                case VerifyMethod.NspIntegrity:
+                    chkString.Append(si.Name == "Convert-Switch-Nsz" ? "signed NCA headers, CNMT and lossless Standard NSZ v1" : "NCA content IDs");
+                    break;
                 case VerifyMethod.InChecksums:
                     chk = srcParts.GetHashType(true, out hasCrc);
                     if (chk != null)
@@ -229,6 +232,18 @@ namespace Nanook.NKit
                 }
                 if (imageSkipped)
                     vm = VerifyMethod.NoVerify;
+            }
+            else if (lastSi.VerifyMethod == VerifyMethod.NspIntegrity)
+            {
+                Scan scan = lastProcessed.Scan;
+                var package = scan?.Areas.FirstOrDefault()?.FsInfo as Nintendo.Switch.StandardNsp;
+                bool encoding = lastSi.Name == "Convert-Switch-Nsz";
+                vr = package?.IntegrityChecked == true && scan.Size == package.Size && (!encoding || package.ManifestChecked)
+                    ? VerifyResult.VerifySuccess : VerifyResult.VerifyFailed;
+                postfix = encoding ? " (signed headers, CNMT and Standard NSZ v1 round-trip)"
+                    : package?.ManifestChecked == true ? " (signed headers and CNMT)" : " (content IDs)";
+                lastProcessed.ResultCrc = scan?.Crc;
+                lastProcessed.ResultSize = scan?.Size;
             }
             else if (lastSi.VerifyMethod == VerifyMethod.InChecksums || lastSi.VerifyMethod == VerifyMethod.DataStore)
             {

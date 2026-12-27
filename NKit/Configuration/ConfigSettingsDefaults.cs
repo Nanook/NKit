@@ -19,6 +19,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PSP => ConfigSettingsConstants.FormatCso,
                 SystemType.PS1 or SystemType.PS2 => ConfigSettingsConstants.FormatCso,
                 SystemType.XBox or SystemType.XBox360 => ConfigSettingsConstants.FormatIso,
+                SystemType.Switch => ConfigSettingsConstants.FormatNsp,
                 SystemType.WiiU => ConfigSettingsConstants.FormatWux,
                 SystemType.Dreamcast => ConfigSettingsConstants.FormatCue, // Index-only system
                 SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD => ConfigSettingsConstants.FormatIso, // Dual format systems with ISO primary
@@ -38,6 +39,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PSP => "cso:9:2kb:4",
                 SystemType.PS1 or SystemType.PS2 => "cso:9:2kb:4/cue:split:bin:bin:sub",
                 SystemType.XBox or SystemType.XBox360 => ConfigSettingsConstants.FormatIso,
+                SystemType.Switch => ConfigSettingsConstants.FormatNsp,
                 SystemType.WiiU => $"{ConfigSettingsConstants.FormatWux}/{ConfigSettingsConstants.FormatWua}",
                 SystemType.Dreamcast => "cue:split:bin:bin:sub", // Index-only system - single format string, not dual
                 SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD => "iso/cue:split:bin:bin:sub", // Dual format systems
@@ -66,6 +68,9 @@ namespace Nanook.NKit.Configuration
                 "ciso" => "ciso",
                 "app" => "app",
                 "tmd" => "tmd",
+                "nsp" => "nsp",
+                "nsz" => "nsz",
+                "cdn" => "cdn",
                 "wux" => "wux",
                 "loadiine" => "loadiine",
                 "wua" => "wua",
@@ -208,6 +213,7 @@ namespace Nanook.NKit.Configuration
                 SystemType.PSP => ConfigSettingsConstants.FormatCso,
                 SystemType.PS1 or SystemType.PS2 => ConfigSettingsConstants.FormatCso,
                 SystemType.XBox or SystemType.XBox360 => ConfigSettingsConstants.FormatIso,
+                SystemType.Switch => ConfigSettingsConstants.FormatNsp,
                 SystemType.WiiU => ConfigSettingsConstants.FormatWux,
                 SystemType.PcEngine or SystemType.CDi or SystemType.Saturn or SystemType.SegaCD => ConfigSettingsConstants.FormatIso, // These dual format systems default to ISO
                 _ => ConfigSettingsConstants.FormatIso // Safe fallback
@@ -276,7 +282,7 @@ namespace Nanook.NKit.Configuration
         {
             return systemType switch
             {
-                SystemType.PS3 or SystemType.WiiU => true,
+                SystemType.PS3 or SystemType.WiiU or SystemType.Switch => true,
                 _ => false
             };
         }

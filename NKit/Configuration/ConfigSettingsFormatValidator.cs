@@ -309,6 +309,8 @@ namespace Nanook.NKit.Configuration
                 ConfigSettingsConstants.FormatWux or ConfigSettingsConstants.FormatGdi or ConfigSettingsConstants.FormatDecIso or
                 ConfigSettingsConstants.FormatWua or ConfigSettingsConstants.FormatLoadiine or  // WiiU indexed formats (parameter-free)
                 ConfigSettingsConstants.FormatXiso => ValidationResult.Success(),
+                ConfigSettingsConstants.FormatNsp or ConfigSettingsConstants.FormatNsz or ConfigSettingsConstants.FormatCdn => parts.Length == 1 ? ValidationResult.Success()
+                    : ValidationResult.Error($"Switch format '{format}' takes no parameters."),
                 ConfigSettingsConstants.FormatNkitIso or ConfigSettingsConstants.FormatNkitIsoAlias => ValidateNkitIsoFormat(formatString),
                 _ => ValidationResult.Error($"Unknown format '{format}'. Supported formats: {string.Join(", ", ConfigSettingsRanges.GetAllSupportedFormats())}")
             };

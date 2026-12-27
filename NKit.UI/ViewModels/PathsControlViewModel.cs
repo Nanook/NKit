@@ -54,7 +54,7 @@ namespace NKit.Ui.ViewModels
                 || Settings.System is SystemType.PS3  // PS3 always supports fix (IRD files)
                 || (Settings.System is SystemType.Dreamcast && Settings.Task is TaskType.Convert or TaskType.Expand)); // Dreamcast only for specific tasks
 
-            IsKeysPathEnabled = Settings.System is SystemType.WiiU or SystemType.PS3;
+            IsKeysPathEnabled = ConfigSettingsDefaults.IsKeysSupported(Settings.System);
 
             // Dat path: enable by default for all systems (UI exposes dat configuration widely)
             // This ensures the dat bindings are visible in the UI. If needed, make this conditional later.

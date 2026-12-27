@@ -216,6 +216,8 @@ namespace Nanook.NKit.Container
 
             if (systemType == SystemType.GameCube)
                 _stream = new ImageBuilderGameCubeStream(imageReader, blockProvider: blockProvider);
+            else if (systemType == SystemType.Switch)
+                _stream = new ImageBuilder(imageReader, blockProvider: blockProvider);
             else if (systemType == SystemType.Wii)
                 _stream = new ImageBuilderWiiStream(imageReader, blockProvider: blockProvider);
             else if (systemType == SystemType.WiiU)
@@ -235,7 +237,7 @@ namespace Nanook.NKit.Container
             else
             {
                 try { imageReader?.Dispose(); } catch { }
-                throw new Exception($"System type {systemType} not supported for DataStore reconstruction. Supported types: GameCube, Wii, WiiU, Xbox, Xbox360, and ISO9660-based systems (PS1, PS2, PS3, PSP, SegaCD, Saturn, Dreamcast, CDi, Default, PcEngine).");
+                throw new Exception($"System type {systemType} not supported for DataStore reconstruction. Supported types: GameCube, Wii, WiiU, Switch, Xbox, Xbox360, and ISO9660-based systems (PS1, PS2, PS3, PSP, SegaCD, Saturn, Dreamcast, CDi, Default, PcEngine).");
             }
 
             if (_stream is ImageBuilder ib)
@@ -272,6 +274,7 @@ namespace Nanook.NKit.Container
                 NKitDataStore.ImageFormat.Gdi => ContainerType.Gdi,
                 NKitDataStore.ImageFormat.Cue => ContainerType.Cue,
                 NKitDataStore.ImageFormat.Chd => ContainerType.Chd,
+                NKitDataStore.ImageFormat.Nsp => ContainerType.Nsp,
                 _ => ContainerType.Iso
             };
 
@@ -668,6 +671,8 @@ namespace Nanook.NKit.Container
         {
             switch (format)
             {
+                case ImageFormat.Nsp:
+                    return format.GetFileExtension();
                 case ImageFormat.Bin:
                     return ".bin";
                 case ImageFormat.Cue:

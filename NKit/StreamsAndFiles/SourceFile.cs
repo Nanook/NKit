@@ -10,7 +10,7 @@ namespace Nanook.NKit
 {
     public enum SourceFileResult { Valid, NoData, IndexOnly, BinRawNoIndex, MissingFile, ArchiveReadError, ArchiveEmpty, ArchiveInArchive, NeedsSeekInArchive }
     public enum SourceArchiveType { None, Zip, Rar, SevenZip, Gzip, DataStore }
-    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo }
+    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo, Nsp, SwitchCdn, Nsz }
 
     /// <summary>
     /// Supports Multiple file archives and split (.001 .002 / wbfs wbf1 etc) files. Split files in archives is not supported. Archives within archives is not supported
@@ -58,7 +58,7 @@ namespace Nanook.NKit
         /// <summary>
         /// True if the file is split (not multipart). This library will preset the files as one stream
         /// </summary>
-        public bool IsSplitImage => (ImageFiles?.Length ?? 0) > 1;
+        public bool IsSplitImage => ImageType != SourceImageType.SwitchCdn && (ImageFiles?.Length ?? 0) > 1;
         public bool IsSplitArchive => (ArchiveFiles?.Length ?? 0) > 1;
 
         public bool IsDeleted { get; private set; }
@@ -161,7 +161,10 @@ namespace Nanook.NKit
             else if (this.ImageFiles != null && this.ImageFiles.Length != 0)
             {
                 string ext = this.ImageFiles[0].Extension.ToLower().TrimEnd(ResultOutFiles.TempChar[0]);
-                this.ImageType = ext == ".wbfs" ? SourceImageType.Wbfs :
+                this.ImageType = ext == ".cnmt.nca" ? SourceImageType.SwitchCdn :
+                                 ext == ".nsp" ? SourceImageType.Nsp :
+                                 ext == ".nsz" ? SourceImageType.Nsz :
+                                 ext == ".wbfs" ? SourceImageType.Wbfs :
                                  (ext == ".ciso" ? SourceImageType.CIso :
                                  (ext == ".xiso" ? SourceImageType.XIso :
                                  (ext == ".gcm" ? SourceImageType.Gcm :
@@ -190,7 +193,18 @@ namespace Nanook.NKit
                                                    SourceArchiveType.Zip))); //inc zipx
 
             }
-            if (this.ImageType == SourceImageType.Sfb)
+            if (this.ImageType == SourceImageType.SwitchCdn)
+            {
+                SystemType = SystemType.Switch;
+                string folder = Path.GetFileName(ImageFiles[0].Path.TrimEnd('/', '\\'));
+                if (string.IsNullOrEmpty(folder) && IsArchived)
+                    folder = ArchiveFiles[0].NameOnly;
+                Name = SourceFiles.CleanseFileName(folder);
+                if (string.IsNullOrWhiteSpace(Name))
+                    Name = ImageFiles[0].NameOnly;
+                Length = ImageFiles.Sum(f => f.Size);
+            }
+            else if (this.ImageType == SourceImageType.Sfb)
             {
                 if ((this.ArchiveFiles?.Length ?? 0) != 0)
                     this.Name = this.ArchiveFiles[0].NameOnly;
@@ -215,7 +229,7 @@ namespace Nanook.NKit
 
             this.CleanName = Regex.Replace(this.Name, @$"_[0-9]+$", "");
 
-            this.IsFolderMode = this.IndexFile != null;
+            this.IsFolderMode = this.IndexFile != null || ImageType == SourceImageType.SwitchCdn;
 
 
             if (this.Status == SourceFileResult.Valid)
@@ -356,21 +370,22 @@ namespace Nanook.NKit
             }
 
         }
-        public Stream OpenFilePart(SourceFileItem part)
+        public Stream OpenFilePart(SourceFileItem part) => new BufferStream(IsArchived
+            ? OpenRawPart(part) : SourceStream.Open(_ => OpenRawPart(part), new[] { part.Size }, true));
+
+        internal Stream OpenRawPart(SourceFileItem part)
         {
-            if (this.IsArchived)
-            {
-                return new BufferStream(SourceStream.OpenArchive(this.ArchiveFiles.Select(a => new FileInfo(Path.Combine(a.Path, a.FileName))).ToArray(),
-                                                new[] { Path.Combine(part.Path, part.FileName) },
-                                                new[] { part.Size }));
-            }
-            else
-                return new BufferStream(SourceStream.Open(i => new FileStream(Path.Combine(part.Path, part.FileName), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan),
-                                         new[] { part.Size }, true));
+            string path = Path.Combine(part.Path, part.FileName);
+            if (IsArchived)
+                return SourceStream.OpenArchive(ArchiveFiles.Select(a => new FileInfo(Path.Combine(a.Path, a.FileName))).ToArray(),
+                                                new[] { path }, new[] { part.Size });
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
         }
 
         public Stream OpenFileStream(ILogScope log = null)
         {
+            if (ImageType == SourceImageType.SwitchCdn)
+                throw new InvalidOperationException("Switch CDN sources require the signed manifest reader.");
             if (this.IsArchived)
             {
                 return new BufferStream(SourceStream.OpenArchive(this.ArchiveFiles.Select(a => new FileInfo(Path.Combine(a.Path, a.FileName))).ToArray(),
@@ -384,7 +399,9 @@ namespace Nanook.NKit
 
         public bool Delete()
         {
-            if (!this.IsArchived && !this.IsDeleted)
+            // CDN folders can include unrelated or shared files. The discovery list is
+            // not a deletion list, even when --delete-processed is set.
+            if (ImageType != SourceImageType.SwitchCdn && !this.IsArchived && !this.IsDeleted)
             {
                 if (IndexFile != null && File.Exists(IndexFile.FileName))
                     File.Delete(IndexFile.FileName);

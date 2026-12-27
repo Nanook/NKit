@@ -34,11 +34,11 @@ namespace Nanook.NKit.Configuration.Services
 
             // All directory names are lowercase - $system$ is lowercased during path expansion
             // so keys/wiiu, dats/ps3 etc. are consistent on all platforms including Linux.
-            string[] datsSubdirs = { "cdi", "default", "dreamcast", "gamecube", "pcengine", "ps1", "ps2", "ps3", "psp", "saturn", "segacd", "wii", "wiiu", "xbox", "xbox360" };
+            string[] datsSubdirs = { "cdi", "default", "dreamcast", "gamecube", "pcengine", "ps1", "ps2", "ps3", "psp", "saturn", "segacd", "switch", "wii", "wiiu", "xbox", "xbox360" };
             foreach (string subdir in datsSubdirs)
                 directories.Add($"{ConfigSettingsConstants.DirectoryNameDats}/{subdir}");
 
-            string[] keysSubdirs = { "ps3", "wiiu" };
+            string[] keysSubdirs = { "ps3", "switch", "wiiu" };
             foreach (string subdir in keysSubdirs)
                 directories.Add($"{ConfigSettingsConstants.DirectoryNameKeys}/{subdir}");
 

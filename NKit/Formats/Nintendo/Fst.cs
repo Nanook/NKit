@@ -15,7 +15,7 @@ namespace Nanook.NKit.Nintendo
 
     internal class Fst : IFileSystem
     {
-        private Fst(FstFolder root)
+        internal Fst(FstFolder root)
         {
             Root = root;
             Files = new List<IFsFile>(recurseFolders(root, new List<IFsFile>()).OrderBy(a => ((FstFile)a).WiiUAppIndex).ThenBy(a => ((FstFile)a).FsOffset).ThenBy(a => a.FsSize).ToList());
