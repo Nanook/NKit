@@ -305,6 +305,11 @@ namespace Nanook.NKit.Vfs
               - `-task dedupe` is always forced by `nkds add`.
 
             Example:
+              nkds add --datastore ./switch.nkds "Example.xci"
+              nkds add --datastore ./switch.nkds "Example.xcz" -switch:keys /path/to/prod.keys
+              nkds export --datastore ./switch.nkds --mask '*.xci' --output ./restored
+              nkds add --datastore ./switch.nkds "Example.nsp" -switch:keys /path/to/prod.keys
+              nkds add --datastore ./switch.nkds ./cdn/Example -switch:keys /path/to/prod.keys
               nkds add --datastore {{ExampleDataStorePath}} {{ExampleInputPath}}
               nkds add --datastore {{ExampleIndexFilePath}} {{ExampleInputPath}}
               nkds add --datastore {{ExampleIndexFilePath}} -cfg nkit.yaml {{ExampleInputPath}} -v n
@@ -466,6 +471,7 @@ namespace Nanook.NKit.Vfs
               - Extra NKit command-line parameters are passed through for verify.
 
             Example:
+              nkds verify --datastore ./switch.nkds --mask '*.nsp' -switch:keys /path/to/prod.keys
               nkds verify --datastore {{ExampleIndexFilePath}} --mask *.iso
               nkds verify --datastore {{ExampleIndexFilePath}} --mask *.iso -cfg nkit.yaml
             """;
@@ -493,6 +499,10 @@ namespace Nanook.NKit.Vfs
               - Extra NKit command-line parameters are passed through for export.
 
             Example:
+              nkds export --datastore ./switch.nkds --mask '*.nsp' --output ./restored
+              nkds export --datastore ./switch.nkds --mask '*.xci' --format xcz --output ./compressed -switch:keys /path/to/prod.keys
+              nkds export --datastore ./switch.nkds --mask '*.nsp' --format nsz --output ./compressed -switch:keys /path/to/prod.keys
+              nkds export --datastore ./switch.nkds --mask '*.nsp' --format cdn --output ./cdn
               nkds export --datastore {{ExampleIndexFilePath}} --mask *.iso -out C:\Temp
               nkds export --datastore {{ExampleIndexFilePath}} --mask *.iso -out C:\Temp --format wux
               nkds export --datastore {{ExampleIndexFilePath}} --mask *.iso -out C:\Temp --format rvz:zstd:19:128k:16 -cfg nkit.yaml

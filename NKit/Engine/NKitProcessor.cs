@@ -131,6 +131,9 @@ namespace Nanook.NKit
             NKitTask task = new NKitTask(_taskContext); //initialises Results also
             NKitInput input = null;
             Stream readStream = null;
+#if NET8_0_OR_GREATER
+            Nintendo.Switch.SwitchArchive archiveInput = null;
+#endif
             bool isSetup = false;
 
             try
@@ -138,12 +141,34 @@ namespace Nanook.NKit
 
                 //open the src image to get the initial details
                 input = new NKitInput(_taskContext.Steps[0]); //reads source format and marks missing/removed blocks of data
-                // Synthetic folder sources (LoadiineFolder) have no image files on disk -
-                // FolderFilesAsIso.Construct() stores the stream but never reads from it,
-                // so pass an empty stream rather than calling OpenFileStream() which requires ImageFiles.
-                readStream = sourceFile.IsSyntheticFolder
-                    ? Stream.Null
-                    : _taskContext.Steps[0].SourceFile.OpenFileStream(_taskContext.Log);
+                // Switch CDN and compressed archives need their per-system keys before the normal
+                // image detector can read the restored image header.
+                if (sourceFile.ImageType is SourceImageType.SwitchCdn or SourceImageType.Nsz or SourceImageType.Xcz)
+                {
+                    if (_taskContext.AppSettings.SystemType is not (SystemType.NotSet or SystemType.Switch))
+                    {
+                        task.CompleteSkipped(SystemType.Switch);
+                        return task.Results;
+                    }
+                    var first = _taskContext.Steps[0];
+                    first.SetSystemType(SystemType.Switch);
+                    string keys = (first.Settings as SettingsDataProvider)?.KeysPath;
+                    if (sourceFile.ImageType == SourceImageType.SwitchCdn)
+                        readStream = Nintendo.Switch.SwitchCdn.Open(sourceFile, keys, _taskContext.Log, _taskContext.CancelToken);
+                    else
+                    {
+#if NET8_0_OR_GREATER
+                        archiveInput = new Nintendo.Switch.SwitchArchive(keys, first.AppSettings[SystemType.Switch].Tmp,
+                            _taskContext.Log, _taskContext.CancelToken.GetValueOrDefault(), sourceFile.ImageType == SourceImageType.Xcz);
+                        readStream = archiveInput.Open(sourceFile);
+#else
+                        throw new NotSupportedException("Standard NSZ and XCZ require the .NET 8 or later NKit build.");
+#endif
+                    }
+                }
+                else
+                    // Synthetic folder sources (LoadiineFolder) have no image file to open.
+                    readStream = sourceFile.IsSyntheticFolder ? Stream.Null : sourceFile.OpenFileStream(_taskContext.Log);
                 SystemType systemType;
 
                 bool customChkCandidate = _taskContext.TaskType == TaskType.Scan || _taskContext.TaskType == TaskType.Verify || _taskContext.TaskType == TaskType.Expand; //need to add check for V=y when we have caching reader
@@ -207,6 +232,9 @@ namespace Nanook.NKit
                         }
                         finally
                         {
+                            // StepComplete clears step.Step. Retain the resource owner until
+                            // both decoder streams have closed, including on validation errors.
+                            IDisposable stepResources = step.Step as IDisposable;
                             try { task.StepComplete(step); } catch { }
                             // Deterministically release the decoder chain + Layer-B cache manager.
                             // Close() is idempotent (already called on the success path in process()),
@@ -214,7 +242,7 @@ namespace Nanook.NKit
                             // decoder read still has its source. Covers the exception path too.
                             try { input?.Close(); } catch { }
                             try { readStream.Close(); readStream = null; } catch { }
-                            try { (step.Step as IDisposable)?.Dispose(); } catch { }
+                            stepResources?.Dispose();
                         }
                     }
                     task.StepsComplete();
@@ -245,6 +273,9 @@ namespace Nanook.NKit
                 // Close() is idempotent so this is safe even when a step already closed it.
                 try { input?.Close(); } catch { }
                 try { if (readStream != null) readStream.Close(); } catch { }
+#if NET8_0_OR_GREATER
+                archiveInput?.Dispose();
+#endif
                 ResultOutFiles.DeleteTempFiles(_taskContext.Steps);
 
                 input = null;
@@ -331,8 +362,6 @@ namespace Nanook.NKit
                             lastPcnt = this.Progress;
                         }
                     }
-                    ts = DateTime.Now - _startDate;
-
                     if (stepContext.SkipType == SkipType.None)
                     {
                         foreach (ISection b in step.Patch())
@@ -348,8 +377,7 @@ namespace Nanook.NKit
                     step.Complete();
                     input.Close();
                 }
-                else
-                    ts = DateTime.Now - _startDate;
+                ts = DateTime.Now - _startDate;
 
                 string completeMessage;
                 if (stepContext.SkipType != SkipType.None)

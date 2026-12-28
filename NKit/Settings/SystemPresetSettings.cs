@@ -81,7 +81,10 @@ namespace Nanook.NKit
             sysParams.Add("fixFiles", this.FixFiles);
             sysParams.Add("dat", this.Dat);
             sysParams.Add("keys", this.Keys);
-            sysParams.Add("convert", this.Convert);
+            // A preset specifies the requested output, just like an explicit --format.
+            var overrides = new Dictionary<string, string>();
+            if (!string.IsNullOrEmpty(Convert))
+                overrides.Add("convert", Convert);
             sysParams.Add("extract", this.Extract);
 
             // Add dat collections to root params since they're global
@@ -89,7 +92,7 @@ namespace Nanook.NKit
             rootParams.Add("noIntroDatsPath", this.NoIntroDatsPath);
             rootParams.Add("tosecDatsPath", this.TosecDatsPath);
 
-            return new SystemSettings(rootParams, this.System.ToString(), sysParams, new Dictionary<string, string>(), null);
+            return new SystemSettings(rootParams, this.System.ToString(), sysParams, overrides, null);
         }
     }
 }

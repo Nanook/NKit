@@ -129,7 +129,9 @@ public class NKitSettings : ReactiveObject
             ResultsOut = shouldExpandPaths ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.ResultsOut, systemString) : uiDefaults.Paths.ResultsOut,
             FixFiles = shouldExpandPaths ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.FixFiles, systemString) : uiDefaults.Paths.FixFiles,
             FixInfo = shouldExpandPaths ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.FixInfo, systemString) : uiDefaults.Paths.FixInfo,
-            Keys = shouldExpandPaths ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.Keys, systemString) : uiDefaults.Paths.Keys,
+            Keys = ConfigSettingsDefaults.IsKeysSupported(system)
+                ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.Keys, systemString)
+                : string.Empty,
             Dat = shouldExpandPaths ? configManager.ExpandConfigPathSystemOnly(uiDefaults.Paths.Dat, systemString) : uiDefaults.Paths.Dat,
 
             // Initialize dat collection paths
@@ -137,12 +139,10 @@ public class NKitSettings : ReactiveObject
             NoIntroDatsPath = string.Empty,
             TosecDatsPath = string.Empty,
 
-            // Initialize dat/keys component fields
+            // Initialize the DAT component fields. The Keys setter initializes its own fields.
             DatPath_Manual = string.Empty,
             DatArchiveMask = string.Empty,
             DatMask = "*.dat",
-            KeysPath_Manual = string.Empty,
-            KeysMask = string.Empty,
 
             // General settings
             Log = true,

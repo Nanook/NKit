@@ -142,7 +142,7 @@ namespace Nanook.NKit.App.Cli
         public static readonly string[] Systems =
         {
             "dreamcast", "gamecube", "pcengine", "ps1", "ps2", "ps3", "psp", "saturn",
-            "segacd", "wii", "wiiu", "xbox", "xbox360", "cdi", "default",
+            "segacd", "wii", "wiiu", "switch", "xbox", "xbox360", "cdi", "default",
         };
 
         public static readonly CliVerb[] Verbs =
@@ -220,6 +220,11 @@ namespace Nanook.NKit.App.Cli
                     "  wbfs   Wii/GameCube, lossless.   wbfs:lossless           e.g. wbfs:y\n" +
                     "  ciso   Wii/GameCube, lossless.   ciso:lossless           e.g. ciso:y\n" +
                     "  nkitiso GameCube only, lossless. nkitiso (no parameters; alias: nkit.iso)\n" +
+                    "  nsp    Switch, Standard NSP from NSP, Standard NSZ or CDN (no parameters)\n" +
+                    "  xci    Switch, FullXCI from a full card, matching XCI + initial area or Standard XCZ\n" +
+                    "  xcz    Switch, Standard XCZ v1 from verified Standard XCI only (requires prod.keys)\n" +
+                    "  nsz    Switch, Standard NSZ v1 from verified Standard NSP or complete CDN only (requires prod.keys)\n" +
+                    "  cdn    Switch, folder of NCA and ticket/certificate files (no parameters)\n" +
                     "  wux    WiiU, lossless.           wux (no parameters)\n" +
                     "  apptmd WiiU, lossy app+tmd.      apptmd (no parameters)\n" +
                     "  loadiine WiiU, lossy Loadiine.   loadiine (no parameters)\n" +
@@ -244,6 +249,11 @@ namespace Nanook.NKit.App.Cli
                     new OptionExample("wbfs:y",              "lossless WBFS",           "wii", "gamecube"),
                     new OptionExample("ciso:y",              "lossless CISO",           "wii", "gamecube"),
                     new OptionExample("nkitiso",             "GameCube NKit ISO (lossless, GameCube only)", "gamecube"),
+                    new OptionExample("nsp",                 "Switch Standard NSP",     "switch"),
+                    new OptionExample("xci",                 "Switch Standard XCI",     "switch"),
+                    new OptionExample("xcz",                 "Switch Standard XCZ",     "switch"),
+                    new OptionExample("nsz",                 "Switch Standard NSZ",     "switch"),
+                    new OptionExample("cdn",                 "Switch CDN folder",       "switch"),
                     new OptionExample("wux",                 "WiiU WUX",                "wiiu"),
                     new OptionExample("apptmd",              "WiiU app+tmd (lossy)",    "wiiu"),
                     new OptionExample("loadiine",            "WiiU Loadiine (lossy)",   "wiiu"),
@@ -311,11 +321,12 @@ namespace Nanook.NKit.App.Cli
                 }),
             new CliOption("keys", "k", Array.Empty<string>(), OptionKind.Mask, false, true,
                 null, null, "keys", "Key file/folder/archive mask (system-scopable).",
-                longHelp: "A directory or zip/rar/7z/gzip archive mask of key files. The latest modified match is used. Used by WiiU and PS3.",
+                longHelp: "A directory or zip/rar/7z/gzip archive mask of key files. The latest modified match is used. Used by WiiU and PS3. For Switch, provide a prod.keys file or its containing folder to verify signed headers and CNMT. Required for Switch CDN input, Standard NSZ and Standard XCZ.",
                 examples: new[]
                 {
                     new OptionExample("path/keys/*.zip", "keys inside a zip", "wiiu", "ps3"),
                     new OptionExample("path/folderOfKeys", "folder of keys",  "wiiu", "ps3"),
+                    new OptionExample("path/prod.keys", "Switch verification keys", "switch"),
                 }),
             new CliOption("fix-info", "fi", new[] { "fixInfo" }, OptionKind.Path, false, true,
                 new[] { "fix", "fixextract" }, null, "fixInfo", "Path to a fix YAML (system-scopable)."),

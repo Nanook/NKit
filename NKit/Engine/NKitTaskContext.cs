@@ -48,6 +48,8 @@ namespace Nanook.NKit
             new[] { "Convert-GdRom-CueGdi",   "gdromcue/gdromgdi",               "n",      "n",    "y",      "n",     "n",   "y",      "folderindex", "y",    "y" },
             new[] { "Convert-Iso-CueToc",     "cue/toc",                         "n",      "n",    "y",      "n",     "n",   "y",      "folderindex", "y",    "y" },
             new[] { "Convert-XBox-Xiso",      "xiso",                            "n",      "n",    "y",      "y",     "n",   "n",      "image",       "y",    "y" },
+            new[] { "Convert-Switch-Nsz",     "nsz",                             "n",      "n",    "y",      "n",     "n",   "n",      "image",       "n",    "n" },
+            new[] { "Convert-Switch-Xcz",     "xcz",                             "n",      "n",    "y",      "n",     "n",   "n",      "image",       "n",    "n" },
             new[] { "Convert-Image",          "iso",                             "n",      "n",    "y",      "n",     "n",   "y",      "image",       "y",    "y" },
 
             new[] { "Fix-WiiGc",              "iso",                             "n",      "n",    "n",      "n",     "y",   "y",      "image",       "y",    "n" },
@@ -60,6 +62,8 @@ namespace Nanook.NKit
             new[] { "Extract-WiiU",           "folderfiles",                     "n",      "n",    "n",      "y",     "n",   "n",      "folderfiles", "n",    "n" },
             new[] { "Extract-Wua-Loadiine",   "folderfiles",                     "n",      "n",    "y",      "y",     "n",   "n",      "folderfiles", "n",    "n" },
             new[] { "Extract-XBox",           "folderfiles",                     "n",      "n",    "n",      "y",     "n",   "n",      "folderfiles", "n",    "n" },
+            new[] { "Extract-Switch-Cdn",     "folderfiles",                     "n",      "n",    "y",      "n",     "n",   "n",      "folderfiles", "n",    "n" },
+            new[] { "Extract-Switch-Xci",     "folderfiles",                     "n",      "n",    "y",      "n",     "n",   "n",      "folderfiles", "n",    "n" },
             new[] { "Extract-Iso",            "folderfiles",                     "n",      "n",    "n",      "y",     "n",   "n",      "folderfiles", "n",    "n" },
 
             new[] { "Dedupe-Image",           "files",                           "n",      "y",    "y",      "n",     "n",   "y",      "filestore",   "y",    "y" },
@@ -103,10 +107,10 @@ namespace Nanook.NKit
             //     _info.IsNkit=false so ReqPatch is never y; it takes the single-step Dedupe-Image
             //     rows above. (The Expand-Image-Patch pre-pass was for legacy raw NKit, which no
             //     longer reaches the Image un-decoded.)
-            //   wiiu
+            //   Wii U and Switch
             new[] { @"Dedupe-Image             (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
-                      Verify-Image             (scan:N, vfy:DataStore,          ichk:Y, ochk:N, write:N, del:Y)", "Dedupe",          "wiiu",         "image",       "",                                "n",   "y/datLookup",   "y/n", "y/n", "y/n", "y/n" },
-            new[] { @"Dedupe-Image             (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)", "Dedupe",          "wiiu",         "image",       "",                                "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+                      Verify-Image             (scan:N, vfy:DataStore,          ichk:Y, ochk:N, write:N, del:Y)", "Dedupe",          "wiiu/switch",  "image",       "",                                "n",   "y/datLookup",   "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Dedupe-Image             (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)", "Dedupe",          "wiiu/switch",  "image",       "",                                "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //   wiiu (folderindex / files mode)
             new[] { @"Dedupe-Image             (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
                       Verify-Image             (scan:N, vfy:DataStore,          ichk:Y, ochk:N, write:N, del:Y)", "Dedupe",          "wiiu",         "folderindex", "",                                "n",   "y/datLookup",   "y/n", "y/n", "y/n", "y/n" },
@@ -150,8 +154,12 @@ namespace Nanook.NKit
             //   xbox - single-step: archived XBox streams from the archive (BufferStream), so
             //   Extract-XBox walks the file system in one pass (no Expand-XBox pre-pass).
             new[] { @"Extract-XBox             (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Extract",         "xbox/xbox360", "image",       "",                                "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+            //   A split gamecard always includes the original initial area and complete body.
+            new[] { @"Extract-Switch-Xci       (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:N)", "Extract",         "switch",       "image",       "xci",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Extract-Switch-Xci       (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Extract",         "switch",       "image",       "xci",                             "n",   "y",             "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Extract-Switch-Xci       (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Extract",         "switch",       "image",       "xci",                             "n",   "n/datLookup",   "y/n", "y/n", "y/n", "y/n" },
             //   everything else
-            new[] { @"Extract-Iso              (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Extract",         _IsoFsSystems,  _ImgIdx,       "",                                "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Extract-Iso              (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Extract",         _IsoFsSystems + "/switch",  _ImgIdx,       "",                                "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //   not supported
             new[] { @"NotSet-NotSupported      (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Extract",         _AllSystems,    _ImgIdx,       "*",                               "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //////////////////////
@@ -256,12 +264,22 @@ namespace Nanook.NKit
             new[] { @"Convert-Iso-CsoZso       (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)
                       Verify-Image             (scan:N, vfy:DatLookup,          ichk:Y, ochk:N, write:N, del:Y)", "Convert",         _IsoSystems,    "image",       "cso/cso2/zso",                    "n",   "y/datLookup",   "y/n", "y/n", "y",   "y/n" },
             new[] { @"Convert-Iso-CsoZso       (scan:Y, vfy:NoVerify,           ichk:Y, ochk:N, write:Y, del:N)", "Convert",         _IsoSystems,    "image",       "cso/cso2/zso",                    "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
+            //   NSZ always performs its own signed verification, even with -v n or a matching DAT.
+            new[] { @"Convert-Switch-Nsz       (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "nsz",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Convert-Switch-Xcz       (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "xcz",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Convert-Switch-Nsz       (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "nsz",                             "n",   "n/y",           "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Convert-Switch-Xcz       (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "xcz",                             "n",   "n/y",           "y/n", "y/n", "y/n", "y/n" },
+            //   Switch CDN contains exactly the NSP members, without the synthetic PFS0 header.
+            new[] { @"Extract-Switch-Cdn       (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "cdn",                             "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Extract-Switch-Cdn       (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "cdn",                             "n",   "y",             "y/n", "y/n", "y/n", "y/n" },
+            new[] { @"Extract-Switch-Cdn       (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "cdn",                             "n",   "n/datLookup",   "y/n", "y/n", "y/n", "y/n" },
             //   generic image
             new[] { @"Convert-Image            (scan:Y, vfy:InChecksums,        ichk:Y, ochk:N, write:Y, del:Y)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "y",             "y",   "y/n", "y/n", "y/n" },
             new[] { @"Convert-Image            (scan:Y, vfy:ScanCompare,        ichk:N, ochk:N, write:Y, del:N)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "y",             "n",   "y",   "y/n", "y/n" },
             new[] { @"Convert-Image            (scan:Y, vfy:DatMatch,           ichk:Y, ochk:N, write:Y, del:Y)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "y",             "n",   "n",   "y",   "y"   },
             new[] { @"Convert-Image            (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:Y)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "y",             "n",   "n",   "y",   "n"   },
             new[] { @"Convert-Image            (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:Y)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Convert-Image            (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Convert",         "switch",       "image",       "",                                "n",   "y",             "n",   "n",   "n",   "n"   },
             new[] { @"Convert-Image            (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Convert",         _AllSystems,    "image",       "iso/",                            "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //     patch (nkit.iso/gcz): no dedicated rows - a decoded NKitAsIso source is
             //     ReqPatch=n and converts to iso single-step via the Convert-Image rows above.
@@ -314,6 +332,7 @@ namespace Nanook.NKit
             new[] { @"Expand-Image             (scan:Y, vfy:DatMatch,           ichk:Y, ochk:N, write:Y, del:Y)", "Expand",          _AllSystems,    "image",       "iso/cso/cso2/zso/",               "n",   "y",             "n",   "n",   "y",   "y"   },
             new[] { @"Expand-Image             (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:Y)", "Expand",          _AllSystems,    "image",       "iso/cso/cso2/zso/",               "n",   "y",             "n",   "n",   "y",   "n"   },
             new[] { @"Expand-Image             (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:Y, del:Y)", "Expand",          _AllSystems,    "image",       "iso/cso/cso2/zso/",               "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Expand-Image             (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:Y, del:N)", "Expand",          "switch",       "image",       "",                                "n",   "y",             "n",   "n",   "n",   "n"   },
             new[] { @"Expand-Image             (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:Y, del:N)", "Expand",          _AllSystems,    "image",       "iso/cso/cso2/zso/",               "n",   "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             ////   dreamcast
             //new[] { @"Expand-GdRom-CueGdi      (scan:Y, vfy:InChecksums,        ichk:N, ochk:Y, write:Y, del:N)", "Expand",          "dreamcast",    "folderindex", "chdgdromcue",                     "n",   "y/datLookup",   "y/n", "y/n", "y",   "y/n" },
@@ -378,6 +397,7 @@ namespace Nanook.NKit
             new[] { @"Scan-Image               (scan:Y, vfy:DatMatch,           ichk:Y, ochk:N, write:N, del:N)", "Scan",            _AllSystems,    _ImgIdx,       "scan",                            "y/n", "y",             "n",   "n",   "y",   "y"   },
             new[] { @"Scan-Image               (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:N, del:N)", "Scan",            _AllSystems,    _ImgIdx,       "scan",                            "y/n", "y",             "n",   "n",   "y",   "n"   },
             new[] { @"Scan-Image               (scan:Y, vfy:DatLookup,          ichk:Y, ochk:N, write:N, del:N)", "Scan",            _AllSystems,    _ImgIdx,       "scan",                            "n",   "datLookup",     "y/n", "y/n", "y",   "y/n" },
+            new[] { @"Scan-Image               (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:N, del:N)", "Scan",            "switch",       "image",       "scan",                            "n",   "y",             "n",   "n",   "n",   "n"   },
             new[] { @"Scan-Image               (scan:Y, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Scan",            _AllSystems,    _ImgIdx,       "scan",                            "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //   not supported
             new[] { @"NotSet-NotSupported      (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Scan",            _AllSystems,    _ImgIdx,       "*",                               "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
@@ -394,6 +414,8 @@ namespace Nanook.NKit
             new[] { @"Verify-IsoGdChd          (scan:N, vfy:NoVerify,           ichk:N, ochk:N, write:N, del:N)", "Verify",          "dreamcast",    "folderindex", "chdgdromnone",                    "y/n", "n/y/datLookup", "y/n", "y/n", "y/n", "y/n" },
             //     patch (nkit.iso/gcz): no dedicated row - decoded NKitAsIso is ReqPatch=n and
             //     verifies single-step via the generic Verify-Image rows below.
+            // A standalone NSP carries content IDs. Prefer external checksums, scans and DATs when available.
+            new[] { @"Verify-Image             (scan:Y, vfy:SwitchIntegrity,    ichk:N, ochk:N, write:N, del:N)", "Verify",          "switch",       "image",        "none",                           "n",   "y",             "n",   "n",   "n",   "n" },
             //   generic folderimage and image
             new[] { @"Verify-Image             (scan:Y, vfy:InChecksums,        ichk:Y, ochk:N, write:N, del:N)", "Verify",          _AllSystems,    _ImgIdx,        "none",                           "y/n", "y/n",           "y",   "y/n", "y/n", "y/n" },
             new[] { @"Verify-Image             (scan:Y, vfy:ScanCompare,        ichk:N, ochk:N, write:N, del:N)", "Verify",          _AllSystems,    _ImgIdx,        "none",                           "y/n", "y/n",           "n",   "y",   "y/n", "y/n" },
@@ -493,9 +515,11 @@ namespace Nanook.NKit
         {
             DatItem datMatch = this.DatManager?.FindByName(this.Steps[0].SourceFile.Name);
             // Synthetic folder sources (LoadiineFolder) have no ImageFiles - skip scan lookup
-            Scan inScan = (this.Steps[0].SourceFile.IsSyntheticFolder || (this.Steps[0].SourceFile.ImageFiles?.Length ?? 0) == 0)
+            SourceFile source = this.Steps[0].SourceFile;
+            Scan inScan = (source.IsSyntheticFolder || (source.ImageFiles?.Length ?? 0) == 0)
                 ? null
-                : this.AppSettings[this.SystemType]?.Lookup.GetNKitScan(this.Steps[0].SourceFile.ImageFiles[0].FileName);
+                : this.AppSettings[this.SystemType]?.Lookup.GetNKitScan(source.ImageType is SourceImageType.SwitchCdn or SourceImageType.Nsz
+                    ? source.Name + ".nsp" : source.ImageType == SourceImageType.Xcz ? source.Name + ".xci" : source.ImageFiles[0].FileName);
 
             // Normalise ALL source facts once, before the lookup. SourceProfile absorbs the former
             // config-string selection (#1), the dual-format split (#2), and the whole CalculateConfig
@@ -603,6 +627,11 @@ namespace Nanook.NKit
         // folder-index format (cue) must fall back to iso for the image write.
         private string resolveStepConfig(StepInfo info, string taskConfig)
         {
+            if (this.SystemType == SystemType.Switch && taskConfig == Configuration.ConfigSettingsConstants.FormatXci &&
+                info.StepType is TaskType.Convert or TaskType.Expand)
+                return Configuration.ConfigSettingsConstants.FormatXci;
+            if (info.Name is "Extract-Switch-Cdn" or "Extract-Switch-Xci")
+                return "mi:*"; // Switch export always includes every member, regardless of the extract mask.
             if (info.StepType == TaskType.Convert || info.StepType == TaskType.Extract)
                 return taskConfig;
             // Wipe outputs the SAME formats as Expand (it is expand-plus-content/key-wiping), so it

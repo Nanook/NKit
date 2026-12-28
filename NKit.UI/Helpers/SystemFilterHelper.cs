@@ -21,7 +21,7 @@ internal static class SystemFilterHelper
         { "Playstation", new List<SystemType> { SystemType.PS1, SystemType.PS2, SystemType.PS3, SystemType.PSP } },
         { "Sony", new List<SystemType> { SystemType.PS1, SystemType.PS2, SystemType.PS3, SystemType.PSP } },
         { "Microsoft", new List<SystemType> { SystemType.XBox, SystemType.XBox360, } },
-        { "Nintendo", new List<SystemType> { SystemType.GameCube, SystemType.Wii, SystemType.WiiU } },
+        { "Nintendo", new List<SystemType> { SystemType.GameCube, SystemType.Wii, SystemType.WiiU, SystemType.Switch } },
         { "Sega", new List<SystemType> { SystemType.Dreamcast, SystemType.Saturn, SystemType.SegaCD } },
         { "NEC", new List<SystemType> { SystemType.PcEngine} },
         { "Phillips", new List<SystemType> { SystemType.CDi } },

@@ -4,6 +4,7 @@ public static class VfsConstants
 {
     // System type names
     public const string SystemDirectories = "Directories";
+    public const string SystemSwitch = "Switch";
     public const string SystemWiiU = "WiiU";
 
     // Mount root folder names

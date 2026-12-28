@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Multiplatform disc image processor & deduplicated game storage</strong><br/>
-  Convert, extract, scan, verify, fix, and deduplicate disc images across 14 gaming systems.<br/>
+  Convert, extract, scan, verify, fix, and deduplicate disc images across 15 gaming systems.<br/>
   Then store your entire collection at ~80% space savings with instant virtual-drive mounting.
 </p>
 
@@ -79,6 +79,7 @@ This isn't better compression. It's **filesystem-level deduplication** - shared 
 | GameCube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Wii | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Wii U | ✅ | ✅ | - | ✅ | ✅ | ✅ |
+| [Switch](NKit/Formats/Nintendo/Switch/README.md) | ✅ | ✅ | - | ✅ | ✅ | ✅ |
 | PS3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | PS1 / PS2 / PSP | ✅ | ✅ | - | ✅ | ✅ | ✅ |
 | Dreamcast | ✅ | ✅ | - | ✅ | ✅ | ✅ |
@@ -88,9 +89,9 @@ This isn't better compression. It's **filesystem-level deduplication** - shared 
 
 ### Supported Formats
 
-**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), CDN/APP, XISO
+**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), CDN/APP, XISO, Standard NSP, Standard NSZ, Switch CDN, Standard XCI, Standard XCZ
 
-**Writes:** ISO, RVZ (Zstandard/LZMA), WBFS, CISO, WUX, CSO, ZSO, APP, CUE, GDI
+**Writes:** ISO, RVZ (Zstandard/LZMA), WBFS, CISO, WUX, CSO, ZSO, APP, CUE, GDI, Standard NSP, Standard NSZ, Switch CDN, Standard XCI, Standard XCZ
 
 ### Archive Support (Forward-Reading)
 
@@ -152,7 +153,7 @@ Yes. See [Contributing](https://github.com/Nanook/NKit/wiki/Contributing) for ho
 Yes, always. NKit and NKDS are a hobby and a gift to the communities I enjoy being part of. If you'd like to support the work, you can [buy me a beer](https://ko-fi.com/nanook_) or [sponsor me](https://ko-fi.com/nanook_/tiers).
 
 **Q: Does NKDS support all systems?**
-The DataStore (add/mount/export) currently supports GameCube, Wii, and Wii U. More systems are coming. NKit itself (convert, extract, scan, verify) already supports all 14 systems.
+The DataStore (add/mount/export) currently supports GameCube, Wii, Wii U, and Switch. More systems are coming. NKit itself (convert, extract, scan, verify) already supports all 15 systems.
 
 **Q: Do I need to install .NET?**
 No. All releases are native AOT binaries - fully self-contained.

@@ -99,6 +99,8 @@ namespace Nanook.NKit
         public const string StepConvertXBox = "ConvertXBox";           // ConvertXBoxStep
         public const string StepConvertIsoCsoZso = "ConvertIsoCsoZso"; // ConvertIsoCsoZsoStep
         public const string StepConvertIsoDecIso = "ConvertIsoDecIso"; // ConvertIsoDecIsoStep
+        public const string StepConvertSwitchNsz = "ConvertSwitchNsz";
+        public const string StepConvertSwitchXcz = "ConvertSwitchXcz";
         public const string StepConvertIsoCueToc = "ConvertIsoCueToc"; // ConvertIsoCueTocStep
         public const string StepConvertIsoCueGdi = "ConvertIsoCueGdi"; // ConvertIsoCueGdiFromGdStep
         // Expand:

@@ -58,6 +58,8 @@ namespace NKitDataStore
         Cue = 8,
         CueFolder = 9,
         Chd = 10,
+        Nsp = 11,
+        Xci = 12,
     }
 
     public static class ImageFormatExtensions
@@ -72,6 +74,8 @@ namespace NKitDataStore
             ImageFormat.Gdi => ".gdi",
             ImageFormat.Cue => ".cue",
             ImageFormat.Chd => ".chd",
+            ImageFormat.Nsp => ".nsp",
+            ImageFormat.Xci => ".xci",
             ImageFormat.Folder => "",
             ImageFormat.TmdAppFolder => "",
             ImageFormat.CueFolder => "",
@@ -180,6 +184,7 @@ namespace NKitDataStore
         /// </summary>
         Directories = 15,
         Diagnostics = 16,
+        Switch = 17,
     }
 
     /// <summary>
