@@ -55,7 +55,7 @@ namespace Nanook.NKit
             //[Group 3] index extensions
             _IdxExts = new[] { ".cue", ".gdi", ".tmd" };       //ccd, mds, wiiu tmd
             //[Group 4] image extensions
-            _ImgExts = new[] { ".nkit.iso", ".nkit.gcz", ".iso.dec", ".dec.iso", ".iso", ".xiso", ".360", ".bin", ".raw", ".ciso", ".wbfs", ".gcz", ".gcm", ".wia", ".rvz", ".wud", ".wux", ".wua", ".nsp", ".nsz", ".cnmt.nca", ".cso", ".zso", ".dax", ".jso", ".chd", ".app", ".tik", ".cert", ".h3", ".cetk", "." + NKitTask.ScanExt }; //mdf, sub, ordered for regex matching
+            _ImgExts = new[] { ".nkit.iso", ".nkit.gcz", ".iso.dec", ".dec.iso", ".iso", ".xiso", ".360", ".bin", ".raw", ".ciso", ".wbfs", ".gcz", ".gcm", ".wia", ".rvz", ".wud", ".wux", ".wua", ".nsp", ".nsz", ".xci", ".xcz", ".cnmt.nca", ".cso", ".zso", ".dax", ".jso", ".chd", ".app", ".tik", ".cert", ".h3", ".cetk", "." + NKitTask.ScanExt }; //mdf, sub, ordered for regex matching
             //[Group 5] is split
             string isSplitImage = @"(\.[0-9]{3,})?";           //is split image
             //multipart archives (may or may not include part 1) - aligns to SourceSplitType
@@ -570,6 +570,7 @@ namespace Nanook.NKit
             items.Sort(cmp);
             consolidateMultipartFiles(items);
             consolidateSwitchCdnFiles(items);
+            pairSwitchInitialAreas(items);
 
             items.RemoveAll(a => !a.IsMatch || !a.IsKnownFileType);
 
@@ -579,6 +580,22 @@ namespace Nanook.NKit
             // that wasn't paired to a tmd.X during cleanUpIndexFiles would otherwise
             // appear as a failed source file in the processing queue.
             items.RemoveAll(a => a.Type == FileItemType.File && isOrphanedCompanionFile(a));
+        }
+
+        private static void pairSwitchInitialAreas(List<FileItem> items)
+        {
+            const string suffix = Nintendo.Switch.StandardXci.InitialSuffix;
+            var initial = items.Where(f => !f.IsFromDataStore && f.FileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                .ToLookup(f => (f.Path, f.FileName[..^suffix.Length]));
+            // A standalone initial area is never a disc image.
+            foreach (var group in initial)
+                foreach (var sidecar in group)
+                    sidecar.IsMatch = false;
+            foreach (var card in items.Where(f => !f.IsFromDataStore && f.FileName.EndsWith(".xci", StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (var sidecar in initial[(card.Path, card.FileName[..^4])])
+                    card.Parts.Add(sidecar);
+            }
         }
 
         private static void consolidateSwitchCdnFiles(List<FileItem> items)

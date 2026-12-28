@@ -2,15 +2,15 @@ using NKitDataStore;
 
 namespace Nanook.NKit.Steps.Shared
 {
-    internal sealed class DataStoreNspFormatter : DataStoreSingleAreaFormatter
+    internal sealed class DataStoreSwitchFormatter : DataStoreSingleAreaFormatter
     {
-        public DataStoreNspFormatter(string path, string name, long shardSize, IStepContext context, int blockSize, string setName)
-            : base(path, name, shardSize, context, blockSize, setName, ImageFormat.Nsp) { }
+        public DataStoreSwitchFormatter(string path, string name, long shardSize, IStepContext context, int blockSize, string setName)
+            : base(path, name, shardSize, context, blockSize, setName, context.ImageInfo.ContainerType is ContainerType.Xci or ContainerType.Xcz ? ImageFormat.Xci : ImageFormat.Nsp) { }
 
         public override AreaMetadata BuildAreaMetadata(ScanArea area)
         {
             AreaMetadata metadata = new AreaMetadata();
-            metadata.Set(AreaValueType.FsType, "PFS0");
+            metadata.Set(AreaValueType.FsType, area.FsInfo is Nintendo.Switch.StandardXci ? "HFS0" : "PFS0");
             return metadata;
         }
 

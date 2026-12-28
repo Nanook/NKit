@@ -132,7 +132,7 @@ namespace Nanook.NKit
             NKitInput input = null;
             Stream readStream = null;
 #if NET8_0_OR_GREATER
-            Nintendo.Switch.StandardNsz nszInput = null;
+            Nintendo.Switch.SwitchArchive archiveInput = null;
 #endif
             bool isSetup = false;
 
@@ -141,9 +141,9 @@ namespace Nanook.NKit
 
                 //open the src image to get the initial details
                 input = new NKitInput(_taskContext.Steps[0]); //reads source format and marks missing/removed blocks of data
-                // Switch CDN and NSZ need their per-system keys before the normal
-                // image detector can read the Standard NSP header.
-                if (sourceFile.ImageType is SourceImageType.SwitchCdn or SourceImageType.Nsz)
+                // Switch CDN and compressed archives need their per-system keys before the normal
+                // image detector can read the restored image header.
+                if (sourceFile.ImageType is SourceImageType.SwitchCdn or SourceImageType.Nsz or SourceImageType.Xcz)
                 {
                     if (_taskContext.AppSettings.SystemType is not (SystemType.NotSet or SystemType.Switch))
                     {
@@ -158,11 +158,11 @@ namespace Nanook.NKit
                     else
                     {
 #if NET8_0_OR_GREATER
-                        nszInput = new Nintendo.Switch.StandardNsz(keys, first.AppSettings[SystemType.Switch].Tmp,
-                            _taskContext.Log, _taskContext.CancelToken.GetValueOrDefault());
-                        readStream = nszInput.Open(sourceFile);
+                        archiveInput = new Nintendo.Switch.SwitchArchive(keys, first.AppSettings[SystemType.Switch].Tmp,
+                            _taskContext.Log, _taskContext.CancelToken.GetValueOrDefault(), sourceFile.ImageType == SourceImageType.Xcz);
+                        readStream = archiveInput.Open(sourceFile);
 #else
-                        throw new NotSupportedException("Standard NSZ requires the .NET 8 or later NKit build.");
+                        throw new NotSupportedException("Standard NSZ and XCZ require the .NET 8 or later NKit build.");
 #endif
                     }
                 }
@@ -274,7 +274,7 @@ namespace Nanook.NKit
                 try { input?.Close(); } catch { }
                 try { if (readStream != null) readStream.Close(); } catch { }
 #if NET8_0_OR_GREATER
-                nszInput?.Dispose();
+                archiveInput?.Dispose();
 #endif
                 ResultOutFiles.DeleteTempFiles(_taskContext.Steps);
 

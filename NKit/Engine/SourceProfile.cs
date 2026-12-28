@@ -78,8 +78,23 @@ namespace Nanook.NKit
             // - the table then only ever sees a single concrete format, never a "/".
             configString = DualFormat.Parse(configString).For(isFolderIndex);
 
-            if (system == SystemType.Switch && task == TaskType.Convert && string.IsNullOrEmpty(configString))
-                configString = ConfigSettingsConstants.FormatNsp;
+            if (system == SystemType.Switch && task is TaskType.Convert or TaskType.Expand)
+            {
+                bool card = sourceFile.IsSwitchCard || imageInfo?.ContainerType is ContainerType.Xci or ContainerType.Xcz;
+                // The system-wide default is NSP. Gamecards always expand to FullXCI.
+                if (card)
+                {
+                    if (task == TaskType.Expand || string.IsNullOrEmpty(configString) ||
+                        (configString == ConfigSettingsConstants.FormatNsp && !settings.HasFormatOverride))
+                        configString = ConfigSettingsConstants.FormatXci;
+                    else if (configString is not (ConfigSettingsConstants.FormatXci or ConfigSettingsConstants.FormatXcz))
+                        throw Nintendo.Switch.StandardXci.Invalid("gamecards can only be written as FullXCI, Standard XCZ or a split pair");
+                }
+                else if (task == TaskType.Convert && configString is ConfigSettingsConstants.FormatXci or ConfigSettingsConstants.FormatXcz)
+                    throw Nintendo.Switch.StandardXci.Invalid("only a verified gamecard can be written as FullXCI or Standard XCZ");
+                else if (task == TaskType.Expand || string.IsNullOrEmpty(configString))
+                    configString = ConfigSettingsConstants.FormatNsp;
+            }
 
             string srcType = (isFolderIndex ? OutputType.FolderIndex : OutputType.Image).ToString().ToLower();
             // FolderFormat sources (WUA file or Loadiine synthetic folder) get a dedicated srcType
@@ -103,12 +118,13 @@ namespace Nanook.NKit
         {
             string config = "";
             string[] fmt = new[] { "" };
-            // A Standard NSP is already the native image. Use the generic lossless image
-            // rows (empty discriminator), retaining "nsp" as the actual output extension.
+            // Standard NSP and FullXCI use the generic lossless image rows.
             if (system == SystemType.Switch && (task == TaskType.Convert || task == TaskType.Expand))
             {
                 if (task == TaskType.Expand)
                     return "";
+                if (sourceFile?.IsSwitchCard == true)
+                    return configString == ConfigSettingsConstants.FormatXcz ? ConfigSettingsConstants.FormatXcz : "";
                 if (string.Equals(configString, ConfigSettingsConstants.FormatNsz, System.StringComparison.OrdinalIgnoreCase))
                     return ConfigSettingsConstants.FormatNsz;
                 if (string.Equals(configString, ConfigSettingsConstants.FormatCdn, System.StringComparison.OrdinalIgnoreCase))
@@ -189,6 +205,8 @@ namespace Nanook.NKit
                     }
                     break;
                 case TaskType.Extract:
+                    if (system == SystemType.Switch && sourceFile?.IsSwitchCard == true)
+                        return ConfigSettingsConstants.FormatXci;
                     Match m = Regex.Match(configString ?? "ri:.*", "^([a-z]*):(.*)$");
                     if (m.Success)
                     {

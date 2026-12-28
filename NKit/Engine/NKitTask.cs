@@ -120,7 +120,8 @@ namespace Nanook.NKit
 
                 // Prefer the index filename (e.g. tmd.x) when available for accurate datastore lookup
                 string orig = lastStep?.SourceFile?.IndexFile?.FileName ?? lastStep?.SourceFile?.ImageFiles?.FirstOrDefault()?.FileName;
-                ImageFormat format = SystemType == SystemType.Switch ? ImageFormat.Nsp : ImageFormat.Iso;
+                ImageFormat format = SystemType != SystemType.Switch ? ImageFormat.Iso :
+                    lastStep.SourceFile.IsSwitchCard ? ImageFormat.Xci : ImageFormat.Nsp;
                 sf = createDataStoreSourceFile(dataStorePath, DataStoreAsIso.GetImageFileName(_context.SourceImageName, format), orig);
                 sf.Key = lastStep.Key;
                 sf.IndexFile = lastStep?.SourceFile?.IndexFile;

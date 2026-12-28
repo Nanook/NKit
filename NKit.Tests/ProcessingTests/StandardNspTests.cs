@@ -289,6 +289,17 @@ namespace NKit.Tests.Processing
             Assert.Equal("prod.keys", settings.KeysMask);
         }
 
+        [Theory]
+        [InlineData("xci")]
+        [InlineData("xcz")]
+        public void CannotWritePackageAsGamecard(string format)
+        {
+            string output = _temp.CreateSubdirectory("cards").FullName;
+            var result = Run(TaskType.Convert, Save(Package()), output, format: format, verify: Verify.N);
+            Assert.Contains("only a verified gamecard", result.ErrorMsg);
+            Assert.Empty(Directory.GetFiles(output));
+        }
+
         [Fact]
         public void NszEncoderRefusesUnverifiedInputBeforeWritingAnything()
         {
@@ -339,7 +350,7 @@ namespace NKit.Tests.Processing
             void Check(byte[] bytes)
             {
                 using var stream = new MemoryStream(bytes);
-                StandardNsz.VerifyCopy(stream, source.Length, hash, "reconstructed NSP", CancellationToken.None);
+                SwitchArchive.VerifyCopy(stream, source.Length, hash, "reconstructed NSP", CancellationToken.None);
             }
 
             Check(source);
@@ -398,7 +409,7 @@ namespace NKit.Tests.Processing
             }
             string broken = _temp.CreateSubdirectory("damaged").FullName;
             var rejectedArchive = Run(TaskType.Expand, archive, broken, keys, verify: Verify.N);
-            Assert.Contains("invalid Standard NSZ v1 section", rejectedArchive.ErrorMsg);
+            Assert.Contains("invalid Standard NCZ section", rejectedArchive.ErrorMsg);
             Assert.Empty(Directory.GetFileSystemEntries(broken));
 
             File.WriteAllText(Path.Combine(folder, "extra.txt"), "must not be dropped");

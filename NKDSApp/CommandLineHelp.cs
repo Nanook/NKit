@@ -305,6 +305,9 @@ namespace Nanook.NKit.Vfs
               - `-task dedupe` is always forced by `nkds add`.
 
             Example:
+              nkds add --datastore ./switch.nkds "Example.xci"
+              nkds add --datastore ./switch.nkds "Example.xcz" -switch:keys /path/to/prod.keys
+              nkds export --datastore ./switch.nkds --mask '*.xci' --output ./restored
               nkds add --datastore ./switch.nkds "Example.nsp" -switch:keys /path/to/prod.keys
               nkds add --datastore ./switch.nkds ./cdn/Example -switch:keys /path/to/prod.keys
               nkds add --datastore {{ExampleDataStorePath}} {{ExampleInputPath}}
@@ -497,6 +500,7 @@ namespace Nanook.NKit.Vfs
 
             Example:
               nkds export --datastore ./switch.nkds --mask '*.nsp' --output ./restored
+              nkds export --datastore ./switch.nkds --mask '*.xci' --format xcz --output ./compressed -switch:keys /path/to/prod.keys
               nkds export --datastore ./switch.nkds --mask '*.nsp' --format nsz --output ./compressed -switch:keys /path/to/prod.keys
               nkds export --datastore ./switch.nkds --mask '*.nsp' --format cdn --output ./cdn
               nkds export --datastore {{ExampleIndexFilePath}} --mask *.iso -out C:\Temp

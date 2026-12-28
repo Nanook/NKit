@@ -89,9 +89,9 @@ This isn't better compression. It's **filesystem-level deduplication** - shared 
 
 ### Supported Formats
 
-**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), CDN/APP, XISO, Standard NSP, Standard NSZ, Switch CDN
+**Reads:** ISO, RVZ, WIA, WBFS, CISO, WUD, WUX, GCZ, CHD, CSO, ZSO, DAX, JSO, CUE+BIN, GDI, NKit (legacy), CDN/APP, XISO, Standard NSP, Standard NSZ, Switch CDN, Standard XCI, Standard XCZ
 
-**Writes:** ISO, RVZ (Zstandard/LZMA), WBFS, CISO, WUX, CSO, ZSO, APP, CUE, GDI, Standard NSP, Standard NSZ, Switch CDN
+**Writes:** ISO, RVZ (Zstandard/LZMA), WBFS, CISO, WUX, CSO, ZSO, APP, CUE, GDI, Standard NSP, Standard NSZ, Switch CDN, Standard XCI, Standard XCZ
 
 ### Archive Support (Forward-Reading)
 

@@ -8,7 +8,7 @@ using System.IO;
 using System.Threading;
 using ZstdSharp;
 using ZstdSharp.Unsafe;
-using static Nanook.NKit.Nintendo.Switch.StandardNsz;
+using static Nanook.NKit.Nintendo.Switch.SwitchArchive;
 
 namespace Nanook.NKit.Nintendo.Switch
 {
@@ -180,7 +180,7 @@ namespace Nanook.NKit.Nintendo.Switch
                 long type = BinaryPrimitives.ReadInt64LittleEndian(record[16..]);
                 if (type is not (1 or 3) || !record[24..32].SequenceEqual(Marker) ||
                     record[(type == 1 ? 32 : 56)..].IndexOfAnyExcept((byte)0) >= 0)
-                    throw Invalid("invalid Standard NSZ v1 section");
+                    throw Invalid("invalid Standard NCZ section");
                 sections[i] = new Section(BinaryPrimitives.ReadInt64LittleEndian(record),
                     BinaryPrimitives.ReadInt64LittleEndian(record[8..]), type == 3 ? record[32..48].ToArray() : null,
                     BinaryPrimitives.ReadUInt64BigEndian(record[48..]));

@@ -108,8 +108,9 @@ namespace Nanook.NKit
             ChecksumType? chk;
             switch (si.VerifyMethod)
             {
-                case VerifyMethod.NspIntegrity:
-                    chkString.Append(si.Name == "Convert-Switch-Nsz" ? "signed NCA headers, CNMT and lossless Standard NSZ v1" : "NCA content IDs");
+                case VerifyMethod.SwitchIntegrity:
+                    chkString.Append(si.Name == "Convert-Switch-Xcz" ? "verified FullXCI and lossless Standard XCZ v1" :
+                        si.Name == "Convert-Switch-Nsz" ? "signed NCA headers, CNMT and lossless Standard NSZ v1" : "NCA content IDs");
                     break;
                 case VerifyMethod.InChecksums:
                     chk = srcParts.GetHashType(true, out hasCrc);
@@ -233,15 +234,19 @@ namespace Nanook.NKit
                 if (imageSkipped)
                     vm = VerifyMethod.NoVerify;
             }
-            else if (lastSi.VerifyMethod == VerifyMethod.NspIntegrity)
+            else if (lastSi.VerifyMethod == VerifyMethod.SwitchIntegrity)
             {
                 Scan scan = lastProcessed.Scan;
-                var package = scan?.Areas.FirstOrDefault()?.FsInfo as Nintendo.Switch.StandardNsp;
+                var package = scan?.Areas.FirstOrDefault()?.FsInfo as Nintendo.Switch.ISwitchPackage;
                 bool encoding = lastSi.Name == "Convert-Switch-Nsz";
-                vr = package?.IntegrityChecked == true && scan.Size == package.Size && (!encoding || package.ManifestChecked)
+                bool gamecard = lastSi.Name == "Convert-Switch-Xcz";
+                vr = package?.IntegrityChecked == true && scan.Size == package.Size &&
+                    (!gamecard || package is Nintendo.Switch.StandardXci) && (!encoding || package is Nintendo.Switch.StandardNsp { ManifestChecked: true })
                     ? VerifyResult.VerifySuccess : VerifyResult.VerifyFailed;
-                postfix = encoding ? " (signed headers, CNMT and Standard NSZ v1 round-trip)"
-                    : package?.ManifestChecked == true ? " (signed headers and CNMT)" : " (content IDs)";
+                postfix = gamecard ? " (signed card and Standard XCZ v1 round-trip)"
+                    : encoding ? " (signed headers, CNMT and Standard NSZ v1 round-trip)"
+                    : package is Nintendo.Switch.StandardXci ? " (signed card, initial area, HFS0 and NCA content IDs)"
+                    : package is Nintendo.Switch.StandardNsp { ManifestChecked: true } ? " (signed headers and CNMT)" : " (content IDs)";
                 lastProcessed.ResultCrc = scan?.Crc;
                 lastProcessed.ResultSize = scan?.Size;
             }

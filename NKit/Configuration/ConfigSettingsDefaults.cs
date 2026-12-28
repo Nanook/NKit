@@ -69,6 +69,8 @@ namespace Nanook.NKit.Configuration
                 "app" => "app",
                 "tmd" => "tmd",
                 "nsp" => "nsp",
+                "xci" => "xci",
+                "xcz" => "xcz",
                 "nsz" => "nsz",
                 "cdn" => "cdn",
                 "wux" => "wux",

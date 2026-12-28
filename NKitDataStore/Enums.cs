@@ -59,6 +59,7 @@ namespace NKitDataStore
         CueFolder = 9,
         Chd = 10,
         Nsp = 11,
+        Xci = 12,
     }
 
     public static class ImageFormatExtensions
@@ -74,6 +75,7 @@ namespace NKitDataStore
             ImageFormat.Cue => ".cue",
             ImageFormat.Chd => ".chd",
             ImageFormat.Nsp => ".nsp",
+            ImageFormat.Xci => ".xci",
             ImageFormat.Folder => "",
             ImageFormat.TmdAppFolder => "",
             ImageFormat.CueFolder => "",

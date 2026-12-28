@@ -341,7 +341,7 @@ namespace Nanook.NKit
             switch (_context.SystemType)
             {
                 case SystemType.Switch:
-                    _dataStoreFormatter = new DataStoreNspFormatter(dedupeDirectory, _outName, shardSize, _context, blockSizeToUse, setName);
+                    _dataStoreFormatter = new DataStoreSwitchFormatter(dedupeDirectory, _outName, shardSize, _context, blockSizeToUse, setName);
                     break;
                 case SystemType.GameCube:
                     _dataStoreFormatter = new DataStoreGameCubeFormatter(dedupeDirectory, _outName, shardSize, _context, blockSizeToUse, setName);

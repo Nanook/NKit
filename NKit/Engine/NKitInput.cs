@@ -133,7 +133,8 @@ namespace Nanook.NKit
 
                 if (_iso is NKitAsIso nkitSys && (nkitSys.IsWii || nkitSys.IsGameCube))
                     detectedSystem = nkitSys.IsWii ? SystemType.Wii : SystemType.GameCube;
-                else if (_iso.Format == ContainerType.Nsp || _context.SourceFile.ImageType == SourceImageType.Nsp)
+                else if (_iso.Format is ContainerType.Nsp or ContainerType.Xci ||
+                    _context.SourceFile.ImageType is SourceImageType.Nsp or SourceImageType.Xci or SourceImageType.Xcz)
                     detectedSystem = SystemType.Switch;
                 else if (_iso.Format == ContainerType.Ps3Jb)
                     detectedSystem = SystemType.PS3;

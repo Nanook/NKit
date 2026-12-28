@@ -8,7 +8,7 @@ namespace Nanook.NKit.Nintendo.Switch
 {
     // NSFW Standard NSP v0.3. Keep the actual PFS0 header as a system file so the
     // store can preserve it verbatim while starting a new block stream for each NCA.
-    internal sealed class StandardNsp : IImageHeader, IFileSystemInfo
+    internal sealed class StandardNsp : ISwitchPackage
     {
         public const int TicketSize = 0x2c0;
         public const int CertificateSize = 0x700;

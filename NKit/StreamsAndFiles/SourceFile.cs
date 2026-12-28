@@ -10,7 +10,7 @@ namespace Nanook.NKit
 {
     public enum SourceFileResult { Valid, NoData, IndexOnly, BinRawNoIndex, MissingFile, ArchiveReadError, ArchiveEmpty, ArchiveInArchive, NeedsSeekInArchive }
     public enum SourceArchiveType { None, Zip, Rar, SevenZip, Gzip, DataStore }
-    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo, Nsp, SwitchCdn, Nsz }
+    public enum SourceImageType { Cue, Gdi, NKitIso, NKitGcz, IsoDec, Cdi, DecIso, Iso, XIso, IsoMode1, IsoMode2, Chd, CIso, Wbfs, Gcz, Gcm, Wia, Rvz, Wud, Wux, Wua, TmdApp, Sfb, Sfo, Nsp, SwitchCdn, Nsz, Xci, Xcz }
 
     /// <summary>
     /// Supports Multiple file archives and split (.001 .002 / wbfs wbf1 etc) files. Split files in archives is not supported. Archives within archives is not supported
@@ -58,7 +58,8 @@ namespace Nanook.NKit
         /// <summary>
         /// True if the file is split (not multipart). This library will preset the files as one stream
         /// </summary>
-        public bool IsSplitImage => ImageType != SourceImageType.SwitchCdn && (ImageFiles?.Length ?? 0) > 1;
+        internal bool IsSwitchCard => ImageType is SourceImageType.Xci or SourceImageType.Xcz;
+        public bool IsSplitImage => ImageType is not (SourceImageType.SwitchCdn or SourceImageType.Xci) && (ImageFiles?.Length ?? 0) > 1;
         public bool IsSplitArchive => (ArchiveFiles?.Length ?? 0) > 1;
 
         public bool IsDeleted { get; private set; }
@@ -162,6 +163,8 @@ namespace Nanook.NKit
             {
                 string ext = this.ImageFiles[0].Extension.ToLower().TrimEnd(ResultOutFiles.TempChar[0]);
                 this.ImageType = ext == ".cnmt.nca" ? SourceImageType.SwitchCdn :
+                                 ext == ".xci" ? SourceImageType.Xci :
+                                 ext == ".xcz" ? SourceImageType.Xcz :
                                  ext == ".nsp" ? SourceImageType.Nsp :
                                  ext == ".nsz" ? SourceImageType.Nsz :
                                  ext == ".wbfs" ? SourceImageType.Wbfs :
@@ -193,6 +196,8 @@ namespace Nanook.NKit
                                                    SourceArchiveType.Zip))); //inc zipx
 
             }
+            if (IsSwitchCard)
+                SystemType = SystemType.Switch;
             if (this.ImageType == SourceImageType.SwitchCdn)
             {
                 SystemType = SystemType.Switch;
@@ -384,6 +389,8 @@ namespace Nanook.NKit
 
         public Stream OpenFileStream(ILogScope log = null)
         {
+            if (ImageType == SourceImageType.Xci && !IsDataStore && ImageFiles.Length > 1)
+                return Nintendo.Switch.StandardXci.OpenSplit(this, log);
             if (ImageType == SourceImageType.SwitchCdn)
                 throw new InvalidOperationException("Switch CDN sources require the signed manifest reader.");
             if (this.IsArchived)
@@ -401,7 +408,7 @@ namespace Nanook.NKit
         {
             // CDN folders can include unrelated or shared files. The discovery list is
             // not a deletion list, even when --delete-processed is set.
-            if (ImageType != SourceImageType.SwitchCdn && !this.IsArchived && !this.IsDeleted)
+            if (ImageType is not (SourceImageType.SwitchCdn or SourceImageType.Xci or SourceImageType.Xcz) && !this.IsArchived && !this.IsDeleted)
             {
                 if (IndexFile != null && File.Exists(IndexFile.FileName))
                     File.Delete(IndexFile.FileName);

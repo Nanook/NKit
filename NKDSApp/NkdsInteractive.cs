@@ -140,6 +140,8 @@ namespace Nanook.NKit.Vfs
             ("rvz:zstd:19:128k:16", "Wii/GC - best compression"),
             ("wbfs:y",              "Wii/GC - lossless WBFS"),
             ("nsp",                 "Switch - Standard NSP"),
+            ("xci",                 "Switch - Standard FullXCI (gamecards only)"),
+            ("xcz",                 "Switch - Standard XCZ (verified gamecards only)"),
             ("nsz",                 "Switch - Standard NSZ (verified input only)"),
             ("cdn",                 "Switch - CDN folder"),
             ("wux",                 "WiiU - lossless WUX"),

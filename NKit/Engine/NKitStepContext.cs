@@ -134,11 +134,12 @@ namespace Nanook.NKit
                     this.Step = new ScanPatchStep(this);
                     break;
                 case "Convert-Switch-Nsz":
+                case "Convert-Switch-Xcz":
 #if NET8_0_OR_GREATER
-                    this.Step = new ConvertSwitchNszStep(this);
+                    this.Step = new ConvertSwitchArchiveStep(this);
                     break;
 #else
-                    throw new NotSupportedException("Standard NSZ requires the .NET 8 or later NKit build.");
+                    throw new NotSupportedException("Standard NSZ and XCZ require the .NET 8 or later NKit build.");
 #endif
                 case "Convert-Image":
                 case "Expand-Image":
@@ -168,7 +169,8 @@ namespace Nanook.NKit
                         this.Step = new ExtractWiiUStep(this);
                     break;
                 case "Extract-Switch-Cdn":
-                    this.Step = new ExtractSwitchCdnStep(this);
+                case "Extract-Switch-Xci":
+                    this.Step = new ExtractSwitchStep(this);
                     break;
                 case "Extract-Iso":
                     if (stepConfig == ConfigSettingsConstants.ExtractFlagForensic)

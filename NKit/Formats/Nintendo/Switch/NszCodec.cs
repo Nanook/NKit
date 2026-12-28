@@ -9,7 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using static Nanook.NKit.Nintendo.Switch.StandardNsz;
+using static Nanook.NKit.Nintendo.Switch.SwitchArchive;
 
 namespace Nanook.NKit.Nintendo.Switch
 {
@@ -62,12 +62,8 @@ namespace Nanook.NKit.Nintendo.Switch
                 if (compressed || name.EndsWith(".nca", StringComparison.Ordinal))
                 {
                     var nca = new Nca(keySet, part);
+                    bool eligible = IsEligible(nca, file.FsSize, compressed);
                     long size = nca.Header.NcaSize;
-                    if (nca.VerifyHeaderSignature() != LibHac.Common.Validity.Valid || size < StandardNsp.NcaHeaderSize ||
-                        size % 0x200 != 0 || (!compressed && size != file.FsSize))
-                        throw Invalid("invalid NCA header signature or size");
-                    bool eligible = size > StandardNcz.HeaderSize && nca.Header.ContentType is
-                        NcaContentType.Program or NcaContentType.Data or NcaContentType.PublicData;
                     if (!compress && eligible != compressed)
                         throw Invalid("unexpected NCZ selection");
                     if (eligible)
@@ -100,6 +96,16 @@ namespace Nanook.NKit.Nintendo.Switch
             output.Write(SwitchCdn.BuildHeader(members));
         }
 
+        internal static bool IsEligible(Nca nca, long length, bool compressed)
+        {
+            long size = nca.Header.NcaSize;
+            if (nca.VerifyHeaderSignature() != LibHac.Common.Validity.Valid || size < StandardNsp.NcaHeaderSize ||
+                size % 0x200 != 0 || (!compressed && size != length))
+                throw new InvalidDataException("Invalid NCA header signature or size.");
+            return size > StandardNcz.HeaderSize && nca.Header.ContentType is
+                NcaContentType.Program or NcaContentType.Data or NcaContentType.PublicData;
+        }
+
         private static void ValidateSections(IStorage storage, StandardNsp package, KeySet keys, CancellationToken cancel)
         {
             // A matching encrypted content hash cannot tell us whether the
@@ -113,26 +119,33 @@ namespace Nanook.NKit.Nintendo.Switch
                 using var part = new SubStorage(storage, file.FsOffset, file.FsSize);
                 var nca = new Nca(keys, part);
                 needsTicket |= nca.Header.HasRightsId;
-                for (int i = 0; i < 4; i++)
-                {
-                    cancel.ThrowIfCancellationRequested();
-                    if (!nca.Header.IsSectionEnabled(i))
-                        continue;
-                    if (nca.GetFsHeader(i).ExistsSparseLayer())
-                        throw Invalid("sparse NCAs are unsupported");
-                    var result = nca.ValidateSectionMasterHash(i);
-                    // A standalone patch lacks the base image needed to validate
-                    // its combined filesystem. Its NCA still has a full CNMT hash.
-                    if (result == LibHac.Common.Validity.Unchecked && nca.GetFsHeader(i).EncryptionType == NcaEncryptionType.AesCtrEx)
-                        continue;
-                    if (result != LibHac.Common.Validity.Valid)
-                        throw Invalid($"NCA section integrity check failed ({nca.Header.ContentType} {i}, {nca.GetFsHeader(i).EncryptionType}, {result})");
-                    if (nca.Header.HasRightsId && nca.GetFsHeader(i).EncryptionType == NcaEncryptionType.AesCtr)
-                        verifiedTicket = true;
-                }
+                verifiedTicket |= ValidateSections(nca, cancel);
             }
             if (needsTicket && !verifiedTicket)
                 throw Invalid("no encrypted section could verify the ticket");
+        }
+
+        internal static bool ValidateSections(Nca nca, CancellationToken cancel)
+        {
+            bool verifiedTicket = false;
+            for (int i = 0; i < 4; i++)
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (!nca.Header.IsSectionEnabled(i))
+                    continue;
+                if (nca.GetFsHeader(i).ExistsSparseLayer())
+                    throw new InvalidDataException("sparse NCAs are unsupported");
+                var result = nca.ValidateSectionMasterHash(i);
+                // A standalone patch lacks the base image needed to validate
+                // its combined filesystem. Its NCA still has a full CNMT hash.
+                if (result == LibHac.Common.Validity.Unchecked && nca.GetFsHeader(i).EncryptionType == NcaEncryptionType.AesCtrEx)
+                    continue;
+                if (result != LibHac.Common.Validity.Valid)
+                    throw new InvalidDataException($"NCA section integrity check failed ({nca.Header.ContentType} {i}, {nca.GetFsHeader(i).EncryptionType}, {result})");
+                if (nca.Header.HasRightsId && nca.GetFsHeader(i).EncryptionType == NcaEncryptionType.AesCtr)
+                    verifiedTicket = true;
+            }
+            return verifiedTicket;
         }
     }
 }

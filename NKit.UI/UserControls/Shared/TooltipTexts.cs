@@ -137,7 +137,7 @@ Note: Not full implemented. Split will be used in most cases";
 - The dedupe task requires a scanOut path defined";
         public const string Paths_Text_FixInfoPath = "Path to a yaml for systems that support the Fix task";
         public const string Paths_Text_FixFilesPath = "Path to NKit fix files. Known as recovery files by nkit v1";
-        public const string Paths_Text_KeysPath = @"Switch CDN input and Standard NSZ require prod.keys or its folder. For Standard NSP, select it to check signed NCA headers and the CNMT, or leave blank for package and content ID checks.
+        public const string Paths_Text_KeysPath = @"Switch CDN input, Standard NSZ and Standard XCZ require prod.keys or its folder. For Standard NSP, select it to check signed NCA headers and the CNMT, or leave blank for package and content ID checks.
 
 PS3 and Wii U support *.key, *.dkey, *.keys and keys.txt.
 - keys/wiiu          Folder scanned for key files

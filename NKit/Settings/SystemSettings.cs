@@ -391,6 +391,9 @@ namespace Nanook.NKit
         public LogLevel LogOutLevel { get; }
         public bool OutAsDatMatch { get; }
         public string Convert { get; }
+        internal bool HasFormatOverride => _overrideParams != null &&
+            (_overrideParams.ContainsKey("convert") || _overrideParams.ContainsKey("format") ||
+             _overrideParams.ContainsKey($"{_system}:convert") || _overrideParams.ContainsKey($"{_system}:format"));
         public string Extract { get; }
 
         /// <summary>

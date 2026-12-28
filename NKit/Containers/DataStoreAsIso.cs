@@ -275,6 +275,7 @@ namespace Nanook.NKit.Container
                 NKitDataStore.ImageFormat.Cue => ContainerType.Cue,
                 NKitDataStore.ImageFormat.Chd => ContainerType.Chd,
                 NKitDataStore.ImageFormat.Nsp => ContainerType.Nsp,
+                NKitDataStore.ImageFormat.Xci => ContainerType.Xci,
                 _ => ContainerType.Iso
             };
 
@@ -671,6 +672,7 @@ namespace Nanook.NKit.Container
         {
             switch (format)
             {
+                case ImageFormat.Xci:
                 case ImageFormat.Nsp:
                     return format.GetFileExtension();
                 case ImageFormat.Bin:

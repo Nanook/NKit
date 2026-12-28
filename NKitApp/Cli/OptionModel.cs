@@ -221,6 +221,8 @@ namespace Nanook.NKit.App.Cli
                     "  ciso   Wii/GameCube, lossless.   ciso:lossless           e.g. ciso:y\n" +
                     "  nkitiso GameCube only, lossless. nkitiso (no parameters; alias: nkit.iso)\n" +
                     "  nsp    Switch, Standard NSP from NSP, Standard NSZ or CDN (no parameters)\n" +
+                    "  xci    Switch, FullXCI from a full card, matching XCI + initial area or Standard XCZ\n" +
+                    "  xcz    Switch, Standard XCZ v1 from verified Standard XCI only (requires prod.keys)\n" +
                     "  nsz    Switch, Standard NSZ v1 from verified Standard NSP or complete CDN only (requires prod.keys)\n" +
                     "  cdn    Switch, folder of NCA and ticket/certificate files (no parameters)\n" +
                     "  wux    WiiU, lossless.           wux (no parameters)\n" +
@@ -248,6 +250,8 @@ namespace Nanook.NKit.App.Cli
                     new OptionExample("ciso:y",              "lossless CISO",           "wii", "gamecube"),
                     new OptionExample("nkitiso",             "GameCube NKit ISO (lossless, GameCube only)", "gamecube"),
                     new OptionExample("nsp",                 "Switch Standard NSP",     "switch"),
+                    new OptionExample("xci",                 "Switch Standard XCI",     "switch"),
+                    new OptionExample("xcz",                 "Switch Standard XCZ",     "switch"),
                     new OptionExample("nsz",                 "Switch Standard NSZ",     "switch"),
                     new OptionExample("cdn",                 "Switch CDN folder",       "switch"),
                     new OptionExample("wux",                 "WiiU WUX",                "wiiu"),
@@ -317,7 +321,7 @@ namespace Nanook.NKit.App.Cli
                 }),
             new CliOption("keys", "k", Array.Empty<string>(), OptionKind.Mask, false, true,
                 null, null, "keys", "Key file/folder/archive mask (system-scopable).",
-                longHelp: "A directory or zip/rar/7z/gzip archive mask of key files. The latest modified match is used. Used by WiiU and PS3. For Switch, provide a prod.keys file or its containing folder to verify signed headers and CNMT. Required for Switch CDN input and Standard NSZ.",
+                longHelp: "A directory or zip/rar/7z/gzip archive mask of key files. The latest modified match is used. Used by WiiU and PS3. For Switch, provide a prod.keys file or its containing folder to verify signed headers and CNMT. Required for Switch CDN input, Standard NSZ and Standard XCZ.",
                 examples: new[]
                 {
                     new OptionExample("path/keys/*.zip", "keys inside a zip", "wiiu", "ps3"),

@@ -87,7 +87,7 @@ namespace Nanook.NKit.Nintendo.Switch
             _package.IntegrityChecked = true;
         }
 
-        private static bool MatchesId(ReadOnlySpan<byte> id, string name)
+        internal static bool MatchesId(ReadOnlySpan<byte> id, string name)
         {
             const string hex = "0123456789abcdef";
             for (int i = 0; i < 16; i++)

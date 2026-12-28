@@ -14,12 +14,12 @@
 
     public enum CdType { Cdxa, Cdda, Cdrom }
 
-    public enum MediaType { Unknown, HD, CD, GD, DVD, AV, GC, WII, WUD, Disc, CDN, APP, NSP }
+    public enum MediaType { Unknown, HD, CD, GD, DVD, AV, GC, WII, WUD, Disc, CDN, APP, NSP, XCI }
 
 
     public enum TaskType { NotSet, Scan, Convert, Expand, Fix, FixExtract, Dedupe, Extract, Verify, Wipe }
 
-    public enum ContainerType { Unknown, DecIso, IsoDec, Wbfs, Ciso, Wia, Rvz, Wux, Wua, Wud, Iso, Gcz, Cso, Zso, Dax, Jso, Chd, Cue, Toc, Gdi, TmdApp, Ps3Jb, Nsp, Nsz }
+    public enum ContainerType { Unknown, DecIso, IsoDec, Wbfs, Ciso, Wia, Rvz, Wux, Wua, Wud, Iso, Gcz, Cso, Zso, Dax, Jso, Chd, Cue, Toc, Gdi, TmdApp, Ps3Jb, Nsp, Nsz, Xci, Xcz }
 
     public enum OutputType { None, Scan, Image, FolderIndex, FolderFiles, Files, FileStore }
 
@@ -28,7 +28,7 @@
     public enum KeyMode { File, Files }
 
     public enum Verify { Y, N, DatLookup, Dat = DatLookup }    // Dat is a documented alias for DatLookup (CLI/YAML accept "dat")
-    public enum VerifyMethod { NoVerify, InChecksums, DataStore, DatLookup, DatMatch, ScanCompare, InScanCompare, NspIntegrity }
+    public enum VerifyMethod { NoVerify, InChecksums, DataStore, DatLookup, DatMatch, ScanCompare, InScanCompare, SwitchIntegrity }
 
     public enum Region { Japan = 0, Usa = 1, Pal = 2, Korea = 4 }
     public enum VerifyResult { Unverified = 0, VerifySuccess = 1, VerifyFailed = 2, Error = 3 }

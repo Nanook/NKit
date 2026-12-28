@@ -82,6 +82,8 @@ namespace Nanook.NKit.Configuration
         public const string FormatApp = "app";
         public const string FormatTmd = "tmd";
         public const string FormatNsp = "nsp";
+        public const string FormatXci = "xci";
+        public const string FormatXcz = "xcz";
         public const string FormatNsz = "nsz";
         public const string FormatCdn = "cdn";
         public const string FormatWux = "wux";
@@ -108,6 +110,8 @@ namespace Nanook.NKit.Configuration
         public const string DisplayFormatApp = "APP";
         public const string DisplayFormatTmd = "TMD";
         public const string DisplayFormatNsp = "Standard NSP";
+        public const string DisplayFormatXci = "Standard XCI";
+        public const string DisplayFormatXcz = "Standard XCZ";
         public const string DisplayFormatNsz = "Standard NSZ";
         public const string DisplayFormatCdn = "Switch CDN";
         public const string DisplayFormatWux = "WUX";
@@ -232,6 +236,8 @@ namespace Nanook.NKit.Configuration
             FormatZso => DisplayFormatZso,
             FormatApp => DisplayFormatApp,
             FormatNsp => DisplayFormatNsp,
+            FormatXci => DisplayFormatXci,
+            FormatXcz => DisplayFormatXcz,
             FormatNsz => DisplayFormatNsz,
             FormatCdn => DisplayFormatCdn,
             FormatWux => DisplayFormatWux,
@@ -259,6 +265,8 @@ namespace Nanook.NKit.Configuration
             DisplayFormatZso => FormatZso,
             DisplayFormatApp => FormatApp,
             DisplayFormatNsp => FormatNsp,
+            DisplayFormatXci => FormatXci,
+            DisplayFormatXcz => FormatXcz,
             DisplayFormatNsz => FormatNsz,
             DisplayFormatCdn => FormatCdn,
             DisplayFormatWux => FormatWux,

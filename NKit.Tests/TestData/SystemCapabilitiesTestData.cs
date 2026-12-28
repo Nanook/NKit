@@ -92,8 +92,8 @@ namespace NKit.Tests.TestData
             {
                 System = SystemType.Switch,
                 Category = SystemCategory.SingleFormat,
-                SupportedFormats = new[] { "nsp", "nsz", "cdn" },
-                SingleFormats = new[] { "nsp", "nsz", "cdn" },
+                SupportedFormats = new[] { "nsp", "nsz", "cdn", "xci", "xcz" },
+                SingleFormats = new[] { "nsp", "nsz", "cdn", "xci", "xcz" },
                 IndexedFormats = new string[0],
                 DefaultFormat = "nsp",
                 DefaultSingleFormat = "nsp",

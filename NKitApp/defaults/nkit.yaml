@@ -226,10 +226,10 @@ sys:
     dedupe:
     ogmr:
     base-in:
-    keys: $configPath$/keys/$system$/prod.keys     #required for CDN input and NSZ, optional for signed NSP checks
+    keys: $configPath$/keys/$system$/prod.keys     #required for CDN input, NSZ and XCZ, optional for signed NSP checks
     dat: $configPath$/dats/$system$/*.zip//*.dat
     mask: mi:*
-    format: nsp                  #nsp for Standard NSP, nsz for verified Standard NSZ v1 or cdn for a folder
+    format: nsp                  #nsp, nsz or cdn for packages. Gamecards use xci (default) or xcz
   ps1:
     base-in: 
     dat: $configPath$/dats/$system$/*.zip//*.dat     #remove *.zip// if dat is extracted

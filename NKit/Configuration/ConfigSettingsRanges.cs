@@ -130,7 +130,7 @@ namespace Nanook.NKit.Configuration
                     ConfigSettingsConstants.FormatZso
                 },
 
-                SystemType.Switch => new[] { ConfigSettingsConstants.FormatNsp, ConfigSettingsConstants.FormatNsz, ConfigSettingsConstants.FormatCdn },
+                SystemType.Switch => new[] { ConfigSettingsConstants.FormatNsp, ConfigSettingsConstants.FormatNsz, ConfigSettingsConstants.FormatCdn, ConfigSettingsConstants.FormatXci, ConfigSettingsConstants.FormatXcz },
                 SystemType.WiiU => new[]
                 {
                     ConfigSettingsConstants.FormatApp,

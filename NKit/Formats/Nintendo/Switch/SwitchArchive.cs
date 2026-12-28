@@ -7,26 +7,29 @@ using System.Threading;
 namespace Nanook.NKit.Nintendo.Switch
 {
     // Private staging allows a complete round trip before the first output byte.
-    internal sealed class StandardNsz : IDisposable
+    internal sealed class SwitchArchive : IDisposable
     {
         private readonly string _keys;
         private readonly string _root;
         private readonly ILogScope _log;
         private readonly CancellationToken _cancel;
-        private string Package => Path.Combine(_root, "source.nsp");
-        private string Archive => Path.Combine(_root, "source.nsz");
+        private readonly bool _card;
+        private string Format => _card ? "XCZ" : "NSZ";
+        private string Package => Path.Combine(_root, _card ? "source.xci" : "source.nsp");
+        private string Archive => Path.Combine(_root, _card ? "source.xcz" : "source.nsz");
 
-        internal StandardNsz(string keys, string temp, ILogScope log, CancellationToken cancel)
+        internal SwitchArchive(string keys, string temp, ILogScope log, CancellationToken cancel, bool card)
         {
+            _card = card;
             if (string.IsNullOrWhiteSpace(keys))
-                throw Invalid("requires prod.keys in keys/switch or an explicit --switch:keys path");
+                throw Invalid($"Standard {Format} requires prod.keys in keys/switch or an explicit --switch:keys path");
             _keys = Path.GetFullPath(Directory.Exists(keys) ? Path.Combine(keys, "prod.keys") : keys);
             if (!File.Exists(_keys))
                 throw Invalid("prod.keys file not found");
             _log = log;
             _cancel = cancel;
             _root = Path.GetFullPath(Path.Combine(string.IsNullOrEmpty(temp) ? Path.GetTempPath() : temp,
-                ".nkit-nsz-" + Guid.NewGuid().ToString("N")));
+                $".nkit-{Format.ToLowerInvariant()}-" + Guid.NewGuid().ToString("N")));
             if (OperatingSystem.IsWindows())
                 Directory.CreateDirectory(_root);
             else
@@ -35,32 +38,41 @@ namespace Nanook.NKit.Nintendo.Switch
 
         internal FileStream Stage() => new FileStream(Package, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072);
 
-        internal (string Path, byte[] Hash) Encode(StandardNsp package, byte[] sourceHash)
+        internal (string Path, byte[] Hash) Encode(ISwitchPackage package, byte[] sourceHash)
         {
-            if (package?.ManifestChecked != true || !package.IntegrityChecked)
-                throw Invalid("a complete Standard NSP with verified NCA headers and CNMT is required");
+            if (_card ? package is not StandardXci { IntegrityChecked: true }
+                      : package is not StandardNsp { ManifestChecked: true, IntegrityChecked: true })
+                throw Invalid(_card ? "a verified Standard XCI is required"
+                    : "a complete Standard NSP with verified NCA headers and CNMT is required");
 
             using (var input = File.OpenRead(Package))
             {
-                VerifyCopy(input, package.Size, sourceHash, "staged NSP", _cancel);
-                _log?.Info(() => "Encoding Standard NSZ v1 (solid Zstandard 1.5.7, level 19, zero workers).");
+                VerifyCopy(input, package.Size, sourceHash, "staged image", _cancel);
+                _log?.Info(() => $"Encoding Standard {Format} v1 (solid Zstandard 1.5.7, level 19, zero workers).");
                 using var output = File.Create(Archive);
-                NszCodec.Compress(input, package, output, _keys, _cancel);
+                Compress(input, package, output, sourceHash);
             }
             File.Delete(Package);
 
-            // Include the complete original PFS0 header, ticket and certificate.
             using var archive = File.OpenRead(Archive);
             byte[] archiveHash = Digest(archive, _cancel);
             using (var restored = File.Create(Package))
             {
                 archive.Position = 0;
-                NszCodec.Expand(archive, restored, _keys, _cancel);
-                restored.Position = 0;
-                VerifyCopy(restored, package.Size, sourceHash, "reconstructed NSP", _cancel);
-                VerifyFrames(archive, restored, package);
+                if (_card)
+                {
+                    if (!XczCodec.Expand(archive, restored, _cancel).AsSpan().SequenceEqual(sourceHash))
+                        throw Invalid("reconstructed FullXCI differs from the source");
+                }
+                else
+                {
+                    NszCodec.Expand(archive, restored, _keys, _cancel);
+                    restored.Position = 0;
+                    VerifyCopy(restored, package.Size, sourceHash, "reconstructed NSP", _cancel);
+                }
+                VerifyFrames(archive, restored, package, sourceHash);
             }
-            _log?.Info(() => "Standard NSZ v1 verified. Reconstructed NSP SHA-256 matches the source.");
+            _log?.Info(() => $"Standard {Format} v1 verified. Reconstructed image SHA-256 matches the source.");
             return (Archive, archiveHash);
         }
 
@@ -72,40 +84,66 @@ namespace Nanook.NKit.Nintendo.Switch
             using (var archive = File.OpenRead(Archive))
             using (var restored = File.Create(Package))
             {
-                NszCodec.Expand(archive, restored, _keys, _cancel);
-                restored.Position = 0;
-                var package = new StandardNsp(restored);
-                // Even the reproducibility pass must only encode a verified NSP.
-                using var verifier = new NspVerifier(package, _keys);
-                byte[] buffer = new byte[131072];
-                foreach (IFsFile file in package.FileSystem.Files)
+                // Even the reproducibility pass must only encode verified inputs.
+                if (_card)
                 {
-                    if (file.IsSystemFile)
-                        continue;
-                    for (long offset = 0; offset < file.FsSize;)
+                    byte[] digest = XczCodec.Expand(archive, restored, _cancel);
+                    restored.Position = 0;
+                    var card = new StandardXci(restored, source.Name);
+                    using var verifier = new XciVerifier(card);
+                    byte[] buffer = new byte[131072];
+                    int count;
+                    while ((count = restored.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         _cancel.ThrowIfCancellationRequested();
-                        int count = (int)Math.Min(buffer.Length, file.FsSize - offset);
-                        restored.ReadExactly(buffer, 0, count);
-                        verifier.Append(file, offset, buffer, 0, count);
-                        offset += count;
+                        verifier.Append(buffer, 0, count);
                     }
+                    VerifyFrames(archive, restored, card, digest);
                 }
-                VerifyFrames(archive, restored, package);
+                else
+                {
+                    NszCodec.Expand(archive, restored, _keys, _cancel);
+                    restored.Position = 0;
+                    var package = new StandardNsp(restored);
+                    using var verifier = new NspVerifier(package, _keys);
+                    byte[] buffer = new byte[131072];
+                    foreach (IFsFile file in package.FileSystem.Files)
+                    {
+                        if (file.IsSystemFile)
+                            continue;
+                        for (long offset = 0; offset < file.FsSize;)
+                        {
+                            _cancel.ThrowIfCancellationRequested();
+                            int count = (int)Math.Min(buffer.Length, file.FsSize - offset);
+                            restored.ReadExactly(buffer, 0, count);
+                            verifier.Append(file, offset, buffer, 0, count);
+                            offset += count;
+                        }
+                    }
+                    VerifyFrames(archive, restored, package, null);
+                }
             }
             File.Delete(Archive);
             return new BufferStream(File.OpenRead(Package), _log);
         }
 
-        private void VerifyFrames(Stream archive, Stream restored, StandardNsp package)
+        private void Compress(Stream input, ISwitchPackage package, Stream output, byte[] digest)
         {
-            _log?.Info(() => "Checking Standard NSZ v1 frames and content hashes.");
+            if (package is StandardXci card)
+                XczCodec.Compress(input, card, output, digest, _keys, _cancel);
+            else
+                NszCodec.Compress(input, (StandardNsp)package, output, _keys, _cancel);
+        }
+
+        private void VerifyFrames(Stream archive, Stream restored, ISwitchPackage package, byte[] digest)
+        {
+            _log?.Info(() => $"Checking Standard {Format} v1 frames and content hashes.");
             using var comparison = new ComparisonStream(archive);
-            NszCodec.Compress(restored, package, comparison, _keys, _cancel);
+            Compress(restored, package, comparison, digest);
         }
 
         // Recreate the whole archive, comparing each write with the original on
-        // disk. This also covers section records and PFS0 offsets without storing
+        // disk. This also covers section records and filesystem offsets without storing
         // a second compressed copy.
         private sealed class ComparisonStream(Stream original) : Stream
         {
@@ -154,7 +192,7 @@ namespace Nanook.NKit.Nintendo.Switch
             }
         }
 
-        internal static InvalidDataException Invalid(string reason) => new InvalidDataException($"Standard NSZ: {reason}.");
+        internal static InvalidDataException Invalid(string reason) => new InvalidDataException($"Switch archive: {reason}.");
 
         public void Dispose()
         {

@@ -1,4 +1,6 @@
-# Nintendo Switch packages
+# Nintendo Switch packages and gamecards
+
+For gamecards, see [Standard XCI](StandardXCI.md). NKit and NKDS accept FullXCI or a matching XCI and initial area pair. Standard XCI checks require no user keys. [Standard XCZ](StandardXCI.md#standard-xcz-v1) compression and verification require `prod.keys`.
 
 NKit uses the bytes of a **Standard NSP** as the image for scanning, verification and storage. One image represents one title and version. The default output is `nsp`. The other choices are `cdn` and `nsz`. These formats take no parameters.
 
